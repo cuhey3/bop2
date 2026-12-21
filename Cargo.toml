@@ -1,0 +1,6 @@
+[workspace]
+
+members = ["bop2-features"]
+
+resolver = "3"
+
