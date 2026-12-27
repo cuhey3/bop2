@@ -1,6 +1,6 @@
 [workspace]
 
-members = ["bop2-features"]
+members = ["bop2-features", "bop2-virtual"]
 
 resolver = "3"
 

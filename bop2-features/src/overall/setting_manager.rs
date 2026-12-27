@@ -1,7 +1,6 @@
 use crate::overall::all_settings::BoP2AllSettings;
 use my_feature_core::feature_error::FeatureError;
 use my_feature_tools::setting_manager::SettingManager;
-use my_feature_wasm_tools::features::title::feature_setting::TitleFeatureSetting;
 
 pub struct BoP2SettingManager {
     bop2_all_settings: BoP2AllSettings,

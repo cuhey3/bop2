@@ -1,3 +1,1 @@
-pub struct ListingsWindowImpl {
-    
-}
+pub struct ListingsWindowImpl {}

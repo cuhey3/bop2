@@ -1,3 +1,1 @@
-pub struct TimeControlFeature {
-    
-}
+pub struct TimeControlFeature {}

@@ -1,35 +1,58 @@
-use wasm_bindgen::prelude::wasm_bindgen;
-use wasm_bindgen::JsValue;
-use rand::prelude::SmallRng;
-use my_feature_tools::features::feature_management::FeatureManagementFeature;
-use my_feature_wasm_tools::js_value_from_error;
-use wasm_bindgen_test::console_log;
-use my_feature_core::feature::{Feature, FeatureId, FeatureInput};
-use my_feature_tools::features::management::scene_management::SceneManagementFeature;
-use my_feature_wasm_tools::features::title::TitleFeature;
-use my_feature_wasm_tools::features::field_camera::FieldCameraFeature;
-use my_feature_wasm_tools::features::player_character::PlayerCharacterFeature;
-use my_feature_wasm_tools::features::management::animation_management::AnimationManagementFeature;
-use my_feature_tools::features::management::interaction_management::InteractionManagementFeature;
-use my_feature_core::drawer::drawable_data::{DrawableData, DrawableSignature};
-use my_feature_wasm_tools::element_manager::ElementManager;
-use my_feature_wasm_tools::element_drawer::ElementDrawer;
-use my_feature_wasm_tools::features::field_camera::drawable_data::FieldCameraDrawableData;
-use my_feature_wasm_tools::features::field_camera::drawer::FieldCameraDrawer;
-use my_feature_tools::features::management::scene_management::drawable_data::SceneManagementDrawableData;
-use my_feature_wasm_tools::features::management::scene_management::drawer::SceneManagementDrawer;
-use my_feature_wasm_tools::features::player_character::drawable_data::PlayerCharacterDrawableData;
-use my_feature_wasm_tools::features::player_character::drawer::PlayerCharacterDrawer;
-use my_feature_wasm_tools::features::title::drawable_data::TitleDrawableData;
-use my_feature_wasm_tools::features::title::drawer::TitleDrawer;
-use my_feature_core::feature_error::FeatureError;
+use crate::battle::features::battle_init::BattleInitFeature;
+use crate::battle::features::battle_overview::BattleOverviewFeature;
+use crate::battle::features::drawable_data::battle_overview::BattleOverviewDrawableData;
+use crate::battle::features::drawable_data::battle_status::BattleStatusDrawableData;
+use crate::battle::features::drawer::battle_overview::BattleOverviewDrawer;
+use crate::battle::features::drawer::battle_status::BattleStatusDrawer;
+use crate::battle::features::drawer::svg_header::SvgHeaderDrawer;
+use crate::battle::window_impl::battle_menu::BattleMenuWindowImpl;
+use crate::battle::window_impl::bid::BidWindowImpl;
+use crate::battle::window_impl::drawable_data::battle_menu::BattleMenuDrawableData;
+use crate::battle::window_impl::drawable_data::bid::BidDrawableData;
+use crate::battle::window_impl::drawable_data::use_item::UseItemDrawableData;
+use crate::battle::window_impl::drawer::battle_menu::BattleMenuDrawer;
+use crate::battle::window_impl::drawer::bid::BidDrawer;
+use crate::battle::window_impl::drawer::use_item::UseItemDrawer;
+use crate::battle::window_impl::use_item::UseItemWindowImpl;
+use crate::overall::setting_manager::BoP2SettingManager;
 use my_feature_core::Order;
+use my_feature_core::drawer::drawable_data::{DrawableData, DrawableSignature};
+use my_feature_core::feature::{Feature, FeatureId, FeatureInput};
+use my_feature_core::feature_error::FeatureError;
+use my_feature_tools::features::feature_management::FeatureManagementFeature;
+use my_feature_tools::features::management::interaction_management::InteractionManagementFeature;
+use my_feature_tools::features::management::scene_management::SceneManagementFeature;
+use my_feature_tools::features::management::scene_management::drawable_data::SceneManagementDrawableData;
+use my_feature_tools::setting_manager::SettingManager;
+use my_feature_wasm_tools::animation_drawer::AnimationDrawer;
 use my_feature_wasm_tools::animation_drawer::fade_in_out::FadeInOutAnimationDrawer;
 use my_feature_wasm_tools::animation_drawer::flash::FlashAnimationDrawer;
-use my_feature_wasm_tools::animation_drawer::AnimationDrawer;
+use my_feature_wasm_tools::element_drawer::ElementDrawer;
+use my_feature_wasm_tools::element_manager::ElementManager;
+use my_feature_wasm_tools::features::field_camera::FieldCameraFeature;
+use my_feature_wasm_tools::features::field_camera::drawable_data::FieldCameraDrawableData;
+use my_feature_wasm_tools::features::field_camera::drawer::FieldCameraDrawer;
+use my_feature_wasm_tools::features::management::animation_management::AnimationManagementFeature;
+use my_feature_wasm_tools::features::management::scene_management::drawer::SceneManagementDrawer;
+use my_feature_wasm_tools::features::notify::NotifyFeature;
+use my_feature_wasm_tools::features::notify::drawable_data::NotifyDrawableData;
+use my_feature_wasm_tools::features::notify::drawer::NotifyDrawer;
+use my_feature_wasm_tools::features::player_character::PlayerCharacterFeature;
+use my_feature_wasm_tools::features::player_character::drawable_data::PlayerCharacterDrawableData;
+use my_feature_wasm_tools::features::player_character::drawer::PlayerCharacterDrawer;
+use my_feature_wasm_tools::features::svg_header::SvgHeaderFeature;
+use my_feature_wasm_tools::features::svg_header::drawable_data::SvgHeaderDrawableData;
+use my_feature_wasm_tools::features::title::TitleFeature;
+use my_feature_wasm_tools::features::title::drawable_data::TitleDrawableData;
+use my_feature_wasm_tools::features::title::drawer::TitleDrawer;
+use my_feature_wasm_tools::js_value_from_error;
+use my_feature_wasm_tools::window_common::drawer::WindowCommonDrawer;
+use my_feature_wasm_tools::window_common::window_impl::dialog_window::DialogWindowFeatureImpl;
+use rand::prelude::SmallRng;
 use rand::{RngCore, SeedableRng};
-use my_feature_tools::setting_manager::SettingManager;
-use crate::overall::setting_manager::BoP2SettingManager;
+use wasm_bindgen::JsValue;
+use wasm_bindgen::prelude::wasm_bindgen;
+use wasm_bindgen_test::console_log;
 
 #[wasm_bindgen]
 pub struct BoP2 {
@@ -62,11 +85,14 @@ impl BoP2 {
 
     pub fn setup(&mut self) -> Result<(), JsValue> {
         let fmf = &mut self.feature_management_feature;
-
+        let fmf_id = fmf.get_feature_id();
         let mut id = || fmf.create_new_feature_id();
         let title_feature_id = id();
         let menu_feature_id = id();
         let field_feature_id = id();
+        let battle_menu_feature_id = id();
+        let bid_feature_id = id();
+        let use_item_feature_id = id();
         let features: Vec<Box<dyn Feature>> = vec![
             Box::new(SceneManagementFeature::new(
                 id(),
@@ -75,6 +101,7 @@ impl BoP2 {
                     .get_scene_management_feature_setting()
                     .clone(),
             )),
+            Box::new(SvgHeaderFeature::new(id())),
             Box::new(TitleFeature::new(
                 title_feature_id,
                 self.setting_manager
@@ -88,6 +115,17 @@ impl BoP2 {
                 menu_feature_id,
                 field_feature_id,
             )),
+            Box::new(BattleOverviewFeature::new(id(), battle_menu_feature_id)),
+            Box::new(BattleInitFeature::new(id(), fmf_id)),
+            Box::new(NotifyFeature::new(id())),
+            BattleMenuWindowImpl::create_feature(
+                battle_menu_feature_id,
+                bid_feature_id,
+                use_item_feature_id,
+            ),
+            BidWindowImpl::create_feature(bid_feature_id),
+            UseItemWindowImpl::create_feature(use_item_feature_id),
+            DialogWindowFeatureImpl::create_feature(id()),
             Box::new(AnimationManagementFeature::new(id())),
             Box::new(InteractionManagementFeature::new(id())),
         ];
@@ -124,6 +162,22 @@ impl BoP2 {
             .map_err(js_value_from_error)?
             .get_element_id();
 
+        let battle_scene_element_id = self
+            .setting_manager
+            .get_settings()
+            .get_scene_management_feature_setting()
+            .get_scene_setting_by_signature(&"BattleScene".to_owned())
+            .map_err(js_value_from_error)?
+            .get_element_id();
+
+        let scene_common_element_id = self
+            .setting_manager
+            .get_settings()
+            .get_scene_management_feature_setting()
+            .get_scene_setting_by_signature(&"SceneCommon".to_owned())
+            .map_err(js_value_from_error)?
+            .get_element_id();
+
         let field_camera_element_id = "field-camera";
 
         let drawer: Box<dyn ElementDrawer> =
@@ -139,6 +193,8 @@ impl BoP2 {
                         .get_scene_management_feature_setting()
                         .clone(),
                 )?)
+            } else if SvgHeaderDrawableData::get_drawable_signature() == signature_str {
+                Box::new(SvgHeaderDrawer::new(scene_common_element_id)?)
             } else if PlayerCharacterDrawableData::get_drawable_signature() == signature_str {
                 Box::new(PlayerCharacterDrawer::new(field_camera_element_id)?)
             } else if TitleDrawableData::get_drawable_signature() == signature_str {
@@ -148,6 +204,23 @@ impl BoP2 {
                         .get_settings()
                         .get_title_feature_setting()
                         .clone(),
+                )?)
+            } else if BattleOverviewDrawableData::get_drawable_signature() == signature_str {
+                Box::new(BattleOverviewDrawer::new(battle_scene_element_id)?)
+            } else if BattleMenuDrawableData::get_drawable_signature() == signature_str {
+                Box::new(BattleMenuDrawer::new(battle_scene_element_id)?)
+            } else if BattleStatusDrawableData::get_drawable_signature() == signature_str {
+                Box::new(BattleStatusDrawer::new("battle-status")?)
+            } else if BidDrawableData::get_drawable_signature() == signature_str {
+                Box::new(BidDrawer::new(battle_scene_element_id)?)
+            } else if UseItemDrawableData::get_drawable_signature() == signature_str {
+                Box::new(UseItemDrawer::new(battle_scene_element_id)?)
+            } else if NotifyDrawableData::get_drawable_signature() == signature_str {
+                Box::new(NotifyDrawer::new(battle_scene_element_id)?)
+            } else if DialogWindowFeatureImpl::get_drawable_signature() == signature_str {
+                Box::new(WindowCommonDrawer::new(
+                    battle_scene_element_id,
+                    DialogWindowFeatureImpl::get_layout(),
                 )?)
             } else {
                 return Err(js_value_from_error(FeatureError::new(
@@ -225,6 +298,16 @@ impl BoP2 {
                                 Some(Box::new(FlashAnimationDrawer::new(20, 80, 4)?));
                         }
                         return Ok(true);
+                    }
+                    Order::RemoveDrawer(feature_id) => {
+                        if element_manager
+                            .get_mut_drawer_manager()
+                            .has_drawer(feature_id)
+                        {
+                            element_manager
+                                .get_mut_drawer_manager()
+                                .remove_drawer(feature_id)?;
+                        }
                     }
                     _ => {}
                 }

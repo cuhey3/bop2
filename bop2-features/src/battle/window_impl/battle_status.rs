@@ -1,3 +1,1 @@
-pub struct BattleStatusWindowImpl {
-    
-}
+pub struct BattleStatusWindowImpl {}

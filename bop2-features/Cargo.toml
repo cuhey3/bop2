@@ -18,5 +18,4 @@ my-feature-tools = { path = "../../my-feature/my-feature-tools" }
 my-feature-wasm-tools = { path = "../../my-feature/my-feature-wasm-tools" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
-toml = "1.2.3+spec-1.1.0"
 yaml_serde = "0.10.7"

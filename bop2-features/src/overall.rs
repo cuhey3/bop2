@@ -1,5 +1,10 @@
 pub mod all_settings;
-pub mod setting_manager;
-pub mod item_management;
-pub mod item;
+pub mod bid;
 pub mod bop2;
+pub mod bop2_command_data;
+pub mod bop2_commands;
+pub mod bop2_inquiries;
+pub mod bop2_inquiry_data;
+pub mod item;
+pub mod item_management;
+pub mod setting_manager;

@@ -1,3 +1,1 @@
-pub struct ItemManagementFeature {
-
-}
+pub struct ItemManagementFeature {}

@@ -1,0 +1,8 @@
+[package]
+name = "bop2-virtual"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bop2-features = { path = "../bop2-features"}
+rand = { version = "0.9.5", default-features = false, features = ["small_rng"] }
