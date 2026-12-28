@@ -1,4 +1,4 @@
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
+use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::overall::bid::Bid;
 use crate::overall::bop2_command_data::{
     ConsumeItemCommandData, CurrentAuctionItemsCommandData, EffectsCommandData,

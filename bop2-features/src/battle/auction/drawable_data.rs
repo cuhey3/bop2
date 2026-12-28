@@ -4,7 +4,7 @@ use my_feature_core::drawer::drawable_data::{DrawableData, DrawableSignature};
 use my_feature_core::feature_error::FeatureError;
 use std::any::Any;
 
-pub struct BidDrawableData {
+pub struct AuctionWindowDrawableData {
     is_open: bool,
     cursor_x: usize,
     cursor_y: usize,
@@ -14,7 +14,7 @@ pub struct BidDrawableData {
     current_valid_bids: Vec<Bid>,
 }
 
-impl BidDrawableData {
+impl AuctionWindowDrawableData {
     pub fn new(
         is_open: bool,
         cursor_x: usize,
@@ -24,7 +24,7 @@ impl BidDrawableData {
         current_listing_indexes: Vec<usize>,
         current_valid_bids: Vec<Bid>,
     ) -> Self {
-        BidDrawableData {
+        AuctionWindowDrawableData {
             is_open,
             cursor_x,
             cursor_y,
@@ -52,7 +52,7 @@ impl BidDrawableData {
     }
 
     pub fn get_drawable_signature() -> DrawableSignature {
-        "BidDrawableData"
+        "AuctionWindowDrawableData"
     }
 
     pub fn get_current_auction_items(&self) -> &Vec<Item> {
@@ -68,7 +68,7 @@ impl BidDrawableData {
     }
 }
 
-impl DrawableData for BidDrawableData {
+impl DrawableData for AuctionWindowDrawableData {
     fn get_drawable_signature(&self) -> Result<DrawableSignature, FeatureError> {
         Ok(Self::get_drawable_signature())
     }

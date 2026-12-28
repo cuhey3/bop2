@@ -1,4 +1,4 @@
-use crate::battle::window_impl::drawable_data::use_item::UseItemDrawableData;
+use crate::battle::use_item::drawable_data::UseItemDrawableData;
 use my_feature_core::feature_error::FeatureError;
 use my_feature_wasm_tools::drawer_common::{DrawerCommon, ElementWrapper, SvgTag};
 use my_feature_wasm_tools::element_drawer::ElementDrawer;

@@ -1,4 +1,11 @@
+pub mod auction;
 pub mod battle_setting;
+pub mod drawers;
 pub mod features;
+pub mod menu;
+pub mod moderator;
+pub mod overview;
+pub mod status;
+pub mod use_item;
 pub mod virtuality;
 pub mod window_impl;

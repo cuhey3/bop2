@@ -1,5 +1,5 @@
-use bop2_features::battle::virtuality::battle_status_inner::BattleStatusInner;
-use bop2_features::battle::virtuality::moderator_virtual::ModeratorVirtual;
+use bop2_features::battle::moderator::virtuality::ModeratorVirtual;
+use bop2_features::battle::status::battle_status_inner::BattleStatusInner;
 use bop2_features::battle::virtuality::{InputConvert, Virtual};
 use bop2_features::overall::item::Item;
 use rand::prelude::SmallRng;

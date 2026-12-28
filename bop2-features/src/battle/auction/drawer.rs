@@ -1,4 +1,4 @@
-use crate::battle::window_impl::drawable_data::bid::BidDrawableData;
+use crate::battle::auction::drawable_data::AuctionWindowDrawableData;
 use my_feature_core::feature_error::FeatureError;
 use my_feature_wasm_tools::drawer_common::{DrawerCommon, ElementWrapper, SvgTag};
 use my_feature_wasm_tools::element_drawer::ElementDrawer;
@@ -7,7 +7,7 @@ use std::any::Any;
 use wasm_bindgen::JsValue;
 use wasm_bindgen_test::console_log;
 
-pub struct BidDrawer {
+pub struct AuctionWindowDrawer {
     menu_top_element_g: ElementWrapper,
     cursor_element_g: ElementWrapper,
     current_bid_amount_elements: Vec<ElementWrapper>,
@@ -15,7 +15,7 @@ pub struct BidDrawer {
     current_price_elements: Vec<ElementWrapper>,
 }
 
-impl BidDrawer {
+impl AuctionWindowDrawer {
     pub fn new(parent_id: &str) -> Result<Self, JsValue> {
         let drawer_common = DrawerCommon::new()?;
 
@@ -180,7 +180,7 @@ impl BidDrawer {
             .fill("#FFFF66")?
             .build();
 
-        Ok(BidDrawer {
+        Ok(AuctionWindowDrawer {
             menu_top_element_g: bid_top_element_g,
             cursor_element_g,
             current_bid_amount_elements,
@@ -190,7 +190,7 @@ impl BidDrawer {
     }
 
     pub fn get_current_price(
-        data: &BidDrawableData,
+        data: &AuctionWindowDrawableData,
         index: usize,
     ) -> Result<Option<usize>, FeatureError> {
         if data.get_current_listing_indexes().is_empty() {
@@ -221,9 +221,9 @@ impl BidDrawer {
     }
 }
 
-impl ElementDrawer for BidDrawer {
+impl ElementDrawer for AuctionWindowDrawer {
     fn draw(&mut self, data: Box<dyn Any + 'static>) -> Result<(), JsValue> {
-        let data = data.downcast::<BidDrawableData>().map_err(|_| {
+        let data = data.downcast::<AuctionWindowDrawableData>().map_err(|_| {
             js_value_from_error(FeatureError::new(
                 module_path!(),
                 line!(),

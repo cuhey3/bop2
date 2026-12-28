@@ -1,6 +1,6 @@
-use crate::battle::features::drawable_data::battle_status::BattleStatusDrawableData;
-use crate::battle::features::moderator::ModeratorFeature;
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
+use crate::battle::moderator::feature::ModeratorFeature;
+use crate::battle::status::battle_status_inner::BattleStatusInner;
+use crate::battle::status::drawable_data::BattleStatusDrawableData;
 use crate::battle::virtuality::item_inner::TargetType;
 use crate::overall::bop2_command_data::{
     ConsumeItemCommandData, EffectsCommandData, RequestBattleInputCommandData, SendItemCommandData,

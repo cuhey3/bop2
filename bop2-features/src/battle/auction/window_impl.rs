@@ -1,6 +1,6 @@
-use crate::battle::features::auction::AuctionFeature;
-use crate::battle::features::moderator::ModeratorFeature;
-use crate::battle::window_impl::drawable_data::bid::BidDrawableData;
+use crate::battle::auction::drawable_data::AuctionWindowDrawableData;
+use crate::battle::auction::feature::AuctionFeature;
+use crate::battle::moderator::feature::ModeratorFeature;
 use crate::overall::bid::Bid;
 use crate::overall::bop2_command_data::CurrentAuctionItemsCommandData;
 use crate::overall::bop2_commands::BoP2Commands;
@@ -22,7 +22,7 @@ use my_feature_wasm_tools::window_common::window_feature_inner::WindowFeatureInn
 use my_feature_wasm_tools::window_common::window_outer_feature::WindowOuterFeature;
 use wasm_bindgen_test::console_log;
 
-pub struct BidWindowImpl {
+pub struct AuctionWindowImpl {
     phase: WindowCommonPhase,
     common: FeatureCommon,
     cursor_common: CursorCommon,
@@ -39,9 +39,9 @@ pub struct BidWindowImpl {
     request_input_feature_id: Option<FeatureId>,
 }
 
-impl BidWindowImpl {
+impl AuctionWindowImpl {
     pub fn new(feature_id: FeatureId) -> Self {
-        BidWindowImpl {
+        AuctionWindowImpl {
             phase: WindowCommonPhase::StartUp,
             common: FeatureCommon::new(feature_id),
             cursor_common: CursorCommon::new(4, 0, Some((3, 1))),
@@ -64,7 +64,7 @@ impl BidWindowImpl {
     }
 
     pub fn get_drawable_signature() -> DrawableSignature {
-        "BidWindowDrawableData"
+        AuctionWindowDrawableData::get_drawable_signature()
     }
 
     pub fn update_current_bid_amounts(&mut self) {
@@ -83,7 +83,7 @@ impl BidWindowImpl {
     }
 }
 
-impl WindowFeatureInner for BidWindowImpl {
+impl WindowFeatureInner for AuctionWindowImpl {
     fn on_opening_additional_logic(&mut self) -> Result<(), FeatureError> {
         if self.to_show_messages.is_some() {
             self.common
@@ -101,7 +101,7 @@ impl WindowFeatureInner for BidWindowImpl {
     }
 
     fn on_create_drawable_data_logic(&mut self) -> Box<dyn DrawableData> {
-        Box::new(BidDrawableData::new(
+        Box::new(AuctionWindowDrawableData::new(
             matches!(
                 self.phase,
                 WindowCommonPhase::InputReadyWithWindowIsOpen(true)

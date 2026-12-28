@@ -1,6 +1,7 @@
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
+use crate::battle::status::battle_status_inner::BattleStatusInner;
+use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::battle::virtuality::item_inner::ItemInner;
-use crate::battle::virtuality::{InitiativeInner, InputConvert, Virtual};
+use crate::battle::virtuality::{InputConvert, Virtual};
 use crate::overall::bid::Bid;
 use wasm_bindgen_test::console_log;
 
@@ -421,18 +422,22 @@ impl AuctionVirtual {
             "player_current_bid_amounts {:?}",
             self.player_current_bid_amounts
         );
-        console_log!("next initiative {:?}", initiative_inner.next_initiative);
-        initiative_inner.next_initiative = initiative_inner.player_index_ordered.clone();
-        initiative_inner.next_initiative.reverse();
-        initiative_inner.next_initiative.sort_by(|a, b| {
+        console_log!(
+            "next initiative {:?}",
+            initiative_inner.get_next_initiative()
+        );
+        let mut next_initiative = initiative_inner.get_player_index_ordered().clone();
+        next_initiative.reverse();
+        next_initiative.sort_by(|a, b| {
             self.player_current_bid_amounts[*b]
                 .unwrap()
                 .cmp(&self.player_current_bid_amounts[*a].unwrap())
         });
-        initiative_inner.update_flag = true;
+        initiative_inner.set_next_initiative(next_initiative);
         println!(
             "initiative changed from {:?} to {:?}",
-            initiative_inner.player_index_ordered, initiative_inner.next_initiative
+            initiative_inner.get_player_index_ordered(),
+            initiative_inner.get_next_initiative()
         );
     }
 

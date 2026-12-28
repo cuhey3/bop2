@@ -1,5 +1,6 @@
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
-use crate::battle::virtuality::{InitiativeInner, InputConvert, Virtual};
+use crate::battle::status::battle_status_inner::BattleStatusInner;
+use crate::battle::virtuality::initiative_inner::InitiativeInner;
+use crate::battle::virtuality::{InputConvert, Virtual};
 
 #[derive(Clone)]
 pub struct AttackVirtual {

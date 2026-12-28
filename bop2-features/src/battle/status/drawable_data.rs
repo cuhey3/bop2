@@ -1,4 +1,4 @@
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
+use crate::battle::status::battle_status_inner::BattleStatusInner;
 use my_feature_core::drawer::drawable_data::{DrawableData, DrawableSignature};
 use my_feature_core::feature::FeatureId;
 use my_feature_core::feature_error::FeatureError;

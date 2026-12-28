@@ -1,9 +1,10 @@
+use crate::battle::auction::virtuality::AuctionVirtual;
+use crate::battle::status::battle_status_inner::BattleStatusInner;
+use crate::battle::use_item::virtuality::UseItemVirtual;
 use crate::battle::virtuality::attack_virtual::AttackVirtual;
-use crate::battle::virtuality::auction_virtual::AuctionVirtual;
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
+use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::battle::virtuality::turn_end_virtual::TurnEndVirtual;
-use crate::battle::virtuality::use_item_virtual::UseItemVirtual;
-use crate::battle::virtuality::{InitiativeInner, InputConvert, Virtual};
+use crate::battle::virtuality::{InputConvert, Virtual};
 use crate::overall::item::Item;
 use wasm_bindgen_test::console_log;
 
@@ -262,7 +263,7 @@ impl ModeratorVirtual {
 
     pub fn get_winner_by_hp(&mut self, status_list: &mut Vec<BattleStatusInner>) -> Option<usize> {
         let mut winner_player_index = None;
-        for player_index in self.initiative_inner.player_index_ordered.iter() {
+        for player_index in self.initiative_inner.get_player_index_ordered().iter() {
             if !status_list[*player_index].is_lose() {
                 if winner_player_index.is_some() {
                     winner_player_index = None;

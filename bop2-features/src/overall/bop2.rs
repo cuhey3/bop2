@@ -1,19 +1,19 @@
+use crate::battle::auction::drawable_data::AuctionWindowDrawableData;
+use crate::battle::auction::drawer::AuctionWindowDrawer;
+use crate::battle::auction::window_impl::AuctionWindowImpl;
+use crate::battle::drawers::svg_header::SvgHeaderDrawer;
 use crate::battle::features::battle_init::BattleInitFeature;
-use crate::battle::features::battle_overview::BattleOverviewFeature;
-use crate::battle::features::drawable_data::battle_overview::BattleOverviewDrawableData;
-use crate::battle::features::drawable_data::battle_status::BattleStatusDrawableData;
-use crate::battle::features::drawer::battle_overview::BattleOverviewDrawer;
-use crate::battle::features::drawer::battle_status::BattleStatusDrawer;
-use crate::battle::features::drawer::svg_header::SvgHeaderDrawer;
-use crate::battle::window_impl::battle_menu::BattleMenuWindowImpl;
-use crate::battle::window_impl::bid::BidWindowImpl;
-use crate::battle::window_impl::drawable_data::battle_menu::BattleMenuDrawableData;
-use crate::battle::window_impl::drawable_data::bid::BidDrawableData;
-use crate::battle::window_impl::drawable_data::use_item::UseItemDrawableData;
-use crate::battle::window_impl::drawer::battle_menu::BattleMenuDrawer;
-use crate::battle::window_impl::drawer::bid::BidDrawer;
-use crate::battle::window_impl::drawer::use_item::UseItemDrawer;
-use crate::battle::window_impl::use_item::UseItemWindowImpl;
+use crate::battle::menu::drawable_data::BattleMenuDrawableData;
+use crate::battle::menu::drawer::BattleMenuDrawer;
+use crate::battle::menu::window_impl::BattleMenuWindowImpl;
+use crate::battle::overview::drawable_data::BattleOverviewDrawableData;
+use crate::battle::overview::drawer::BattleOverviewDrawer;
+use crate::battle::overview::feature::BattleOverviewFeature;
+use crate::battle::status::drawable_data::BattleStatusDrawableData;
+use crate::battle::status::drawer::BattleStatusDrawer;
+use crate::battle::use_item::drawable_data::UseItemDrawableData;
+use crate::battle::use_item::drawer::UseItemDrawer;
+use crate::battle::use_item::window_impl::UseItemWindowImpl;
 use crate::overall::setting_manager::BoP2SettingManager;
 use my_feature_core::Order;
 use my_feature_core::drawer::drawable_data::{DrawableData, DrawableSignature};
@@ -123,7 +123,7 @@ impl BoP2 {
                 bid_feature_id,
                 use_item_feature_id,
             ),
-            BidWindowImpl::create_feature(bid_feature_id),
+            AuctionWindowImpl::create_feature(bid_feature_id),
             UseItemWindowImpl::create_feature(use_item_feature_id),
             DialogWindowFeatureImpl::create_feature(id()),
             Box::new(AnimationManagementFeature::new(id())),
@@ -211,8 +211,8 @@ impl BoP2 {
                 Box::new(BattleMenuDrawer::new(battle_scene_element_id)?)
             } else if BattleStatusDrawableData::get_drawable_signature() == signature_str {
                 Box::new(BattleStatusDrawer::new("battle-status")?)
-            } else if BidDrawableData::get_drawable_signature() == signature_str {
-                Box::new(BidDrawer::new(battle_scene_element_id)?)
+            } else if AuctionWindowDrawableData::get_drawable_signature() == signature_str {
+                Box::new(AuctionWindowDrawer::new(battle_scene_element_id)?)
             } else if UseItemDrawableData::get_drawable_signature() == signature_str {
                 Box::new(UseItemDrawer::new(battle_scene_element_id)?)
             } else if NotifyDrawableData::get_drawable_signature() == signature_str {

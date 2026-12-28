@@ -1,18 +1,10 @@
 pub mod attack_virtual;
-pub mod auction_virtual;
-pub mod battle_status_inner;
+pub mod initiative_inner;
 pub mod item_inner;
-pub mod moderator_virtual;
 pub mod turn_end_virtual;
-pub mod use_item_virtual;
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
 
-#[derive(Clone)]
-pub struct InitiativeInner {
-    player_index_ordered: Vec<usize>,
-    next_initiative: Vec<usize>,
-    update_flag: bool,
-}
+use crate::battle::status::battle_status_inner::BattleStatusInner;
+use initiative_inner::InitiativeInner;
 
 pub struct InputConvert {
     is_number_to_vec: bool,
@@ -82,35 +74,6 @@ impl InputConvert {
 
     pub fn set_is_success(&mut self, success: bool) {
         self.is_success = success;
-    }
-}
-
-impl InitiativeInner {
-    pub fn new(player_len: usize) -> Self {
-        InitiativeInner {
-            player_index_ordered: (0..player_len).collect(),
-            next_initiative: (0..player_len).collect(),
-            update_flag: false,
-        }
-    }
-
-    pub fn update_on_phase_end(&mut self) {
-        if self.update_flag {
-            println!(
-                "player_index_orderd(before update) {:?}",
-                self.player_index_ordered
-            );
-            self.player_index_ordered = self.next_initiative.clone();
-            println!(
-                "player_index_orderd(after update) {:?}",
-                self.player_index_ordered
-            );
-            self.update_flag = false;
-        }
-    }
-
-    pub fn get_player_index(&self, initiative_position: usize) -> usize {
-        self.player_index_ordered[initiative_position]
     }
 }
 

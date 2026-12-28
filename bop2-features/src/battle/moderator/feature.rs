@@ -1,7 +1,7 @@
-use crate::battle::features::auction::AuctionFeature;
-use crate::battle::features::battle_status::BattleStatusFeature;
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
-use crate::battle::virtuality::moderator_virtual::ModeratorVirtual;
+use crate::battle::auction::feature::AuctionFeature;
+use crate::battle::moderator::virtuality::ModeratorVirtual;
+use crate::battle::status::battle_status_inner::BattleStatusInner;
+use crate::battle::status::feature::BattleStatusFeature;
 use crate::battle::virtuality::{InputConvert, Virtual};
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;

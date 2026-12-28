@@ -1,8 +1,8 @@
-use crate::battle::features::auction::AuctionFeature;
-use crate::battle::features::battle_status::BattleStatusFeature;
-use crate::battle::features::moderator::ModeratorFeature;
-use crate::battle::features::use_item::UseItemFeature;
-use crate::battle::virtuality::InitiativeInner;
+use crate::battle::auction::feature::AuctionFeature;
+use crate::battle::moderator::feature::ModeratorFeature;
+use crate::battle::status::feature::BattleStatusFeature;
+use crate::battle::use_item::feature::UseItemFeature;
+use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::item::Item;
 use my_feature_core::Order;

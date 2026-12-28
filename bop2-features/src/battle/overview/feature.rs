@@ -1,4 +1,4 @@
-use crate::battle::features::drawable_data::battle_overview::BattleOverviewDrawableData;
+use crate::battle::overview::drawable_data::BattleOverviewDrawableData;
 use crate::overall::bop2_commands::BoP2Commands;
 use my_feature_core::Order;
 use my_feature_core::common_phase::CommonPhase;

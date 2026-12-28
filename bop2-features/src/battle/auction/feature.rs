@@ -1,5 +1,5 @@
-use crate::battle::virtuality::InitiativeInner;
-use crate::battle::virtuality::auction_virtual::{AuctionCommon, AuctionVirtual};
+use crate::battle::auction::virtuality::{AuctionCommon, AuctionVirtual};
+use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::overall::bid::Bid;
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;

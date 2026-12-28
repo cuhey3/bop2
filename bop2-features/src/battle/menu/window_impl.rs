@@ -1,6 +1,6 @@
-use crate::battle::features::moderator::ModeratorFeature;
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
-use crate::battle::window_impl::drawable_data::battle_menu::BattleMenuDrawableData;
+use crate::battle::menu::drawable_data::BattleMenuDrawableData;
+use crate::battle::moderator::feature::ModeratorFeature;
+use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::overall::bop2_command_data::{RequestBattleInputCommandData, StatusInnerCommandData};
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;

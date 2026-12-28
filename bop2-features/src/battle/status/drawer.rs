@@ -1,4 +1,4 @@
-use crate::battle::features::drawable_data::battle_status::BattleStatusDrawableData;
+use crate::battle::status::drawable_data::BattleStatusDrawableData;
 use my_feature_core::drawer::Drawer;
 use my_feature_core::drawer::drawable_data::DrawableData;
 use my_feature_core::feature::FeatureId;

@@ -1,4 +1,4 @@
-use crate::battle::virtuality::battle_status_inner::BattleStatusInner;
+use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::battle::virtuality::item_inner::TargetType;
 use crate::overall::bop2_command_data::StatusInnerCommandData;
 use crate::overall::bop2_commands::BoP2Commands;
