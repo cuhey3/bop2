@@ -1,3 +1,4 @@
+use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::overall::item::{Effect, Item};
 
@@ -39,21 +40,21 @@ impl ItemInner {
     pub fn input_item_move_number(
         &self,
         item_move_number: usize,
-        player_index: usize,
+        status_index: usize,
         status_list: &mut Vec<BattleStatusInner>,
     ) {
         match self.target_type {
             TargetType::Nothing => {
                 self.effects
                     .iter()
-                    .for_each(|effect| effect.effect(player_index, 0, status_list));
+                    .for_each(|effect| effect.effect(status_index, 0, status_list));
             }
             TargetType::LivingEnemy => {
                 let living_enemy_status_indexes =
-                    BattleStatusInner::living_enemy_index_list(player_index, status_list);
+                    BattleStatusCommon::get_living_enemy_indexes_static(status_index, status_list);
                 let target_index = living_enemy_status_indexes[item_move_number];
                 self.effects.iter().for_each(|effect| {
-                    effect.effect(player_index, target_index, status_list);
+                    effect.effect(status_index, target_index, status_list);
                 })
             }
         }

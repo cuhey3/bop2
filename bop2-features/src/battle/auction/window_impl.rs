@@ -272,22 +272,14 @@ impl WindowFeatureInner for AuctionWindowImpl {
     }
     fn on_receive_inquiry_logic(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_current_auction_items(inquiry) {
-            let data = inquiry
-                .get_inquiry_data()
-                .downcast_ref::<CurrentAuctionItemsInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<CurrentAuctionItemsInquiryData>()?;
             self.current_auction_items = data.get_items().clone();
             self.current_listing_indexes = data.get_listing_indexes().clone();
             self.current_valid_bids = data.get_current_valid_bids().clone();
         } else if BoP2Inquiries::inquiry_is_bid_to_moderator(inquiry) {
-            let data = inquiry
-                .get_inquiry_data()
-                .downcast_ref::<BidInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            // TODO
+            // Inquiry の回答を受信しているが何もしていない
+            let data = inquiry.get_mut_inquiry_data2::<BidInquiryData>()?;
         }
         Ok(())
     }

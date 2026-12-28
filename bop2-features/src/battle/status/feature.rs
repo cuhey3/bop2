@@ -123,7 +123,11 @@ impl Feature for BattleStatusFeature {
             for effect in effects {
                 effect.effect_to_status_inner(&mut self.battle_status_inner);
             }
-            console_log!("{} hp: {}", self.get_feature_id(), self.battle_status_inner.get_hp());
+            console_log!(
+                "{} hp: {}",
+                self.get_feature_id(),
+                self.battle_status_inner.get_hp()
+            );
             self.phase = CommonPhase::Updated;
             Ok(true)
         } else if BoP2Commands::command_is_consume_item(feature_command) {
@@ -144,12 +148,7 @@ impl Feature for BattleStatusFeature {
 
     fn receive_inquiry(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_status_has_items(inquiry) {
-            let data = inquiry
-                .get_mut_inquiry_data()
-                .downcast_mut::<ItemsInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<ItemsInquiryData>()?;
             data.set_items(self.items.clone());
             data.set_items_consumed(self.items_consumed.clone());
         }

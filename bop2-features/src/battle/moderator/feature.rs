@@ -1,11 +1,14 @@
 use crate::battle::auction::feature::AuctionFeature;
 use crate::battle::moderator::virtuality::ModeratorVirtual;
+use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::battle::status::feature::BattleStatusFeature;
 use crate::battle::virtuality::{InputConvert, Virtual};
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;
-use crate::overall::bop2_inquiry_data::{AttackInquiryData, BidInquiryData, UseItemInquiryData};
+use crate::overall::bop2_inquiry_data::{
+    AttackInquiryData, BidInquiryData, CurrentAuctionItemsInquiryData, UseItemInquiryData,
+};
 use crate::overall::item::{Effect, Item};
 use my_feature_core::Order;
 use my_feature_core::common_phase::CommonPhase;
@@ -14,6 +17,7 @@ use my_feature_core::feature::inquiry::Inquiry;
 use my_feature_core::feature::{Feature, FeatureId, FeatureInput, FeatureSignature};
 use my_feature_core::feature_common::FeatureCommon;
 use my_feature_core::feature_error::FeatureError;
+use my_feature_tools::common_inquiry_data::CreateFeatureIdInquiryData;
 use my_feature_wasm_tools::element_feature_commands::ElementFeatureCommands;
 use wasm_bindgen_test::console_log;
 
@@ -60,20 +64,6 @@ impl ModeratorFeature {
             .moderator_virtual
             .get_legal_move_number_wrapper(&mut self.status_inner_list);
         status_index
-    }
-
-    pub fn get_living_enemy_indexes(&self, own_feature_id: &FeatureId) -> Vec<usize> {
-        self.status_feature_ids
-            .iter()
-            .enumerate()
-            .filter_map(|(index, id)| {
-                if id != own_feature_id && !self.status_inner_list[index].is_lose() {
-                    Some(index)
-                } else {
-                    None
-                }
-            })
-            .collect()
     }
 }
 impl Feature for ModeratorFeature {
@@ -151,12 +141,7 @@ impl Feature for ModeratorFeature {
 
     fn receive_inquiry(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_bid_to_moderator(inquiry) {
-            let data = inquiry
-                .get_mut_inquiry_data()
-                .downcast_mut::<BidInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<BidInquiryData>()?;
             let bid = data.get_mut_bid();
             bid.set_player_index(self.get_current_input_status_index());
             self.phase = ModeratorPhase::WaitUpdate;
@@ -167,12 +152,7 @@ impl Feature for ModeratorFeature {
                     bid,
                 ))
         } else if BoP2Inquiries::inquiry_is_bid_to_auction(inquiry) {
-            let data = inquiry
-                .get_inquiry_data()
-                .downcast_ref::<BidInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<BidInquiryData>()?;
             if data.is_valid() {
                 console_log!("data is valid");
                 let bid = data.get_bid();
@@ -189,18 +169,8 @@ impl Feature for ModeratorFeature {
             } else {
                 panic!()
             }
-            // console_log!("is valid {}", data.is_valid());
-            // console_log!(
-            //     "is current auction fulfilled: {}",
-            //     data.is_current_auction_fulfilled()
-            // );
         } else if BoP2Inquiries::inquiry_is_use_item_to_moderator(inquiry) {
-            let data = inquiry
-                .get_inquiry_data()
-                .downcast_ref::<UseItemInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<UseItemInquiryData>()?;
             console_log!(
                 "inquiry is use_item_to_moderator from {} {:?}",
                 data.get_input_feature_id(),
@@ -214,12 +184,7 @@ impl Feature for ModeratorFeature {
                     data.get_vec_input().clone(),
                 ));
         } else if BoP2Inquiries::inquiry_is_use_item_to_feature(inquiry) {
-            let data = inquiry
-                .get_mut_inquiry_data()
-                .downcast_mut::<UseItemInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<UseItemInquiryData>()?;
             console_log!("use item inquiry is valid: {:?}", data.is_valid());
             if data.is_valid() {
                 self.moderator_virtual
@@ -234,12 +199,7 @@ impl Feature for ModeratorFeature {
                 panic!()
             }
         } else if BoP2Inquiries::inquiry_is_attack_to_moderator(inquiry) {
-            let data = inquiry
-                .get_mut_inquiry_data()
-                .downcast_mut::<AttackInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<AttackInquiryData>()?;
             let input_feature_id = data.get_input_feature_id();
             let vec_input = data.get_vec_input().clone();
             console_log!("input_feature_id: {}", input_feature_id);
@@ -251,7 +211,12 @@ impl Feature for ModeratorFeature {
                         vec![Effect::gain(1)],
                     ));
             } else {
-                let living_enemy_indexes = self.get_living_enemy_indexes(input_feature_id);
+                let living_enemy_indexes =
+                    BattleStatusCommon::get_living_enemy_indexes_by_feature_id_static(
+                        input_feature_id,
+                        &self.status_feature_ids,
+                        &self.status_inner_list,
+                    )?;
                 let target_status_index = living_enemy_indexes.get(vec_input[1]).ok_or_else(||FeatureError::new(
                     module_path!(),
                     line!(),
@@ -263,7 +228,8 @@ impl Feature for ModeratorFeature {
                     .iter()
                     .position(|id| id == input_feature_id)
                     .unwrap();
-                let amount = self.status_inner_list[own_status_index].calc_damage(&self.status_inner_list[*target_status_index]);
+                let amount = self.status_inner_list[own_status_index]
+                    .calc_damage(&self.status_inner_list[*target_status_index]);
                 self.common
                     .add_send_command(BoP2Commands::create_command_effect_to_status(
                         target_feature_id,

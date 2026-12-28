@@ -4,6 +4,7 @@ use crate::battle::status::feature::BattleStatusFeature;
 use crate::battle::use_item::feature::UseItemFeature;
 use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::overall::bop2_commands::BoP2Commands;
+use crate::overall::bop2_inquiry_data::CurrentAuctionItemsInquiryData;
 use crate::overall::item::Item;
 use my_feature_core::Order;
 use my_feature_core::common_phase::CommonPhase;
@@ -114,13 +115,16 @@ impl BattleInitFeature {
 
             let status_feature_ids = self.registering_feature_ids.clone();
             let mut registering_battle_status_features = vec![];
-            self.registering_feature_ids.iter().enumerate().for_each(|(i, feature_id)| {
-                registering_battle_status_features.push(BattleStatusFeature::new(
-                    *feature_id,
-                    i == 0,
-                    i,
-                ))
-            });
+            self.registering_feature_ids
+                .iter()
+                .enumerate()
+                .for_each(|(i, feature_id)| {
+                    registering_battle_status_features.push(BattleStatusFeature::new(
+                        *feature_id,
+                        i == 0,
+                        i,
+                    ))
+                });
             self.registering_battle_status_features = registering_battle_status_features;
             console_log!("auction_feature_id {:?}", auction_feature_id);
             console_log!("use_item_feature_id {:?}", use_item_feature_id);
@@ -230,12 +234,7 @@ impl Feature for BattleInitFeature {
     fn receive_inquiry(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if CommonInquiries::inquiry_is_create_feature_id(inquiry) {
             console_log!("created feature id");
-            let data = inquiry
-                .get_inquiry_data()
-                .downcast_ref::<CreateFeatureIdInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_string())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<CreateFeatureIdInquiryData>()?;
             let feature_id = data.get_feature_id();
             self.registering_feature_ids.push(feature_id);
             // TODO

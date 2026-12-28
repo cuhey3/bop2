@@ -1,5 +1,6 @@
 use crate::battle::menu::drawable_data::BattleMenuDrawableData;
 use crate::battle::moderator::feature::ModeratorFeature;
+use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::overall::bop2_command_data::{RequestBattleInputCommandData, StatusInnerCommandData};
 use crate::overall::bop2_commands::BoP2Commands;
@@ -25,9 +26,8 @@ pub struct BattleMenuWindowImpl {
     bid_feature_id: FeatureId,
     use_item_feature_id: FeatureId,
     input_request_feature_id: Option<FeatureId>,
-    status_ids: Vec<FeatureId>,
-    status_inner_list: Vec<BattleStatusInner>,
     moderator_feature_id: Option<FeatureId>,
+    status_common: BattleStatusCommon,
 }
 
 impl BattleMenuWindowImpl {
@@ -43,9 +43,8 @@ impl BattleMenuWindowImpl {
             bid_feature_id,
             use_item_feature_id,
             input_request_feature_id: None,
-            status_ids: vec![],
-            status_inner_list: vec![],
             moderator_feature_id: None,
+            status_common: BattleStatusCommon::new(),
         }
     }
     pub fn create_feature(
@@ -56,19 +55,7 @@ impl BattleMenuWindowImpl {
         let window_feature = Self::new(feature_id, bid_feature_id, use_item_feature_id);
         Box::new(WindowOuterFeature::new(Box::new(window_feature)))
     }
-    pub fn get_living_enemy_indexes(&self, own_feature_id: &FeatureId) -> Vec<usize> {
-        self.status_ids
-            .iter()
-            .enumerate()
-            .filter_map(|(index, id)| {
-                if id != own_feature_id && !self.status_inner_list[index].is_lose() {
-                    Some(index)
-                } else {
-                    None
-                }
-            })
-            .collect()
-    }
+
     pub fn get_drawable_signature() -> DrawableSignature {
         "BattleMenuWindowDrawableData"
     }
@@ -93,15 +80,10 @@ impl WindowFeatureInner for BattleMenuWindowImpl {
         if ElementFeatureCommands::command_is_open_window(feature_command) {
             self.phase = WindowCommonPhase::Opening;
             return Ok(true);
-        } else if BoP2Commands::command_is_notify_status_inner(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<StatusInnerCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
-            self.status_ids = data.get_status_ids().clone();
-            self.status_inner_list = data.get_status_inner_list().clone();
+        } else if self
+            .status_common
+            .receive_command_notify_status_inner(feature_command)?
+        {
             return Ok(true);
         } else if BoP2Commands::command_is_menu_start_input(feature_command) {
             let data = feature_command
@@ -148,7 +130,9 @@ impl WindowFeatureInner for BattleMenuWindowImpl {
                     );
                 }
                 "Attack" => {
-                    let living_enemy = self.get_living_enemy_indexes(&data.get_feature_id());
+                    let living_enemy = self
+                        .status_common
+                        .get_living_enemy_indexes(&data.get_feature_id())?;
                     let mut living_enemy_labels = living_enemy
                         .iter()
                         .map(|index| format!("{}人目", index + 1))

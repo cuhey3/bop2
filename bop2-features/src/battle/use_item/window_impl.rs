@@ -1,4 +1,5 @@
 use crate::battle::moderator::feature::ModeratorFeature;
+use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::battle::use_item::drawable_data::UseItemDrawableData;
 use crate::battle::virtuality::item_inner::TargetType;
@@ -30,9 +31,8 @@ pub struct UseItemWindowImpl {
     items: Vec<Item>,
     items_consumed: Vec<bool>,
     confirming_use_item: Vec<usize>,
-    status_inner_list: Vec<BattleStatusInner>,
-    status_ids: Vec<FeatureId>,
     current_moderator_feature_id: Option<FeatureId>,
+    status_common: BattleStatusCommon,
 }
 
 impl UseItemWindowImpl {
@@ -45,9 +45,8 @@ impl UseItemWindowImpl {
             items: vec![],
             items_consumed: vec![],
             confirming_use_item: vec![],
-            status_inner_list: vec![],
-            status_ids: vec![],
             current_moderator_feature_id: None,
+            status_common: BattleStatusCommon::new(),
         }
     }
     pub fn create_feature(feature_id: FeatureId) -> Box<dyn Feature> {
@@ -57,21 +56,6 @@ impl UseItemWindowImpl {
 
     pub fn get_drawable_signature() -> DrawableSignature {
         "UseItemWindowDrawableData"
-    }
-
-    pub fn get_living_enemy_indexes(&self) -> Vec<usize> {
-        let own_feature_id = self.input_request_feature_id.unwrap();
-        self.status_ids
-            .iter()
-            .enumerate()
-            .filter_map(|(index, id)| {
-                if id != &own_feature_id && !self.status_inner_list[index].is_lose() {
-                    Some(index)
-                } else {
-                    None
-                }
-            })
-            .collect()
     }
 }
 
@@ -150,7 +134,10 @@ impl WindowFeatureInner for UseItemWindowImpl {
                     ),
                 ),
                 TargetType::LivingEnemy => {
-                    let living_enemy_indexes = self.get_living_enemy_indexes();
+                    let living_enemy_indexes = self
+                        .status_common
+                        .get_living_enemy_indexes(&self.input_request_feature_id.unwrap())
+                        .unwrap();
                     let dialog_labels = living_enemy_indexes
                         .iter()
                         .map(|index| format!("{}人目", index + 1).to_owned())
@@ -199,15 +186,11 @@ impl WindowFeatureInner for UseItemWindowImpl {
                     data.get_feature_id(),
                 ));
             return Ok(true);
-        } else if BoP2Commands::command_is_notify_status_inner(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<StatusInnerCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
-            self.status_ids = data.get_status_ids().clone();
-            self.status_inner_list = data.get_status_inner_list().clone();
+        } else if self
+            .status_common
+            .receive_command_notify_status_inner(feature_command)?
+        {
+            return Ok(true);
         } else if ElementFeatureCommands::command_is_response_from_dialog(feature_command) {
             let data = feature_command
                 .get_command_data()
@@ -262,12 +245,7 @@ impl WindowFeatureInner for UseItemWindowImpl {
 
     fn on_receive_inquiry_logic(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_status_has_items(inquiry) {
-            let data = inquiry
-                .get_mut_inquiry_data()
-                .downcast_mut::<ItemsInquiryData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = inquiry.get_mut_inquiry_data2::<ItemsInquiryData>()?;
             self.items = data.get_items().clone();
             console_log!("get items len: {}", data.get_items().len());
             self.items_consumed = data.get_items_consumed().clone();

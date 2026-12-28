@@ -136,25 +136,6 @@ impl BattleStatusInner {
         self.hp = self.max_hp.min(self.hp);
     }
 
-    pub fn living_enemy_index_list(
-        status_index: usize,
-        battle_status_inner_list: &Vec<BattleStatusInner>,
-    ) -> Vec<usize> {
-        battle_status_inner_list
-            .iter()
-            .enumerate()
-            .filter_map(|(status_index_other, status)| {
-                if status_index_other == status_index {
-                    None
-                } else if status.is_lose() {
-                    None
-                } else {
-                    Some(status_index_other)
-                }
-            })
-            .collect::<Vec<usize>>()
-    }
-
     pub fn calc_damage(&self, target_status: &BattleStatusInner) -> usize {
         (self.atk * 10 / target_status.def).max(1)
     }

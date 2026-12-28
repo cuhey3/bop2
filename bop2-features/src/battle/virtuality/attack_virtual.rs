@@ -1,3 +1,4 @@
+use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::battle::virtuality::{InputConvert, Virtual};
@@ -28,7 +29,7 @@ impl AttackVirtual {
     ) -> usize {
         if count_mode {
             self.memo_living_enemy_status_indexes =
-                BattleStatusInner::living_enemy_index_list(status_index, status_list);
+                BattleStatusCommon::get_living_enemy_indexes_static(status_index, status_list);
             self.memo_last_one_and_can_beat = self.memo_living_enemy_status_indexes.len() == 1
                 && status_list[status_index]
                     .can_beat_this_attack(&status_list[self.memo_living_enemy_status_indexes[0]]);

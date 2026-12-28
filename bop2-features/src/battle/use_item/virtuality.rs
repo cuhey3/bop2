@@ -1,3 +1,4 @@
+use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::battle::virtuality::item_inner::TargetType;
@@ -116,7 +117,10 @@ impl UseItemVirtual {
                 }
                 TargetType::LivingEnemy => {
                     let living_enemy_status_indexes =
-                        BattleStatusInner::living_enemy_index_list(status_index, status_list);
+                        BattleStatusCommon::get_living_enemy_indexes_static(
+                            status_index,
+                            status_list,
+                        );
                     if count_mode {
                         move_count += living_enemy_status_indexes.len();
                     } else {

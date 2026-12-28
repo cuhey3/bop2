@@ -33,10 +33,6 @@ impl BoP2Inquiries {
         "useItemToFeature"
     }
 
-    pub fn inquiry_string_use_item_to_status() -> &'static str {
-        "useItemToStatus"
-    }
-
     pub fn inquiry_string_attack_to_moderator() -> &'static str {
         "attackToModerator"
     }
@@ -119,19 +115,6 @@ impl BoP2Inquiries {
         )
     }
 
-    pub fn create_inquiry_use_item_to_status(
-        own_feature_id: FeatureId,
-        original_feature_id: FeatureId,
-        vec_input: Vec<usize>,
-    ) -> Inquiry {
-        Inquiry::new(
-            own_feature_id,
-            original_feature_id,
-            Self::inquiry_string_use_item_to_status().to_owned(),
-            UseItemInquiryData::new_boxed(original_feature_id, vec_input),
-        )
-    }
-
     pub fn create_inquiry_attack_to_moderator(
         own_feature_id: FeatureId,
         moderator_feature_id: FeatureId,
@@ -167,10 +150,6 @@ impl BoP2Inquiries {
 
     pub fn inquiry_is_use_item_to_feature(inquiry: &Inquiry) -> bool {
         inquiry.get_inquiry_string() == Self::inquiry_string_use_item_to_feature()
-    }
-
-    pub fn inquiry_is_use_item_to_status(inquiry: &Inquiry) -> bool {
-        inquiry.get_inquiry_string() == Self::inquiry_string_use_item_to_status()
     }
 
     pub fn inquiry_is_attack_to_moderator(inquiry: &Inquiry) -> bool {
