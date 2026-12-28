@@ -156,11 +156,7 @@ impl BattleStatusInner {
     }
 
     pub fn calc_damage(&self, target_status: &BattleStatusInner) -> usize {
-        if self.atk <= target_status.def {
-            1
-        } else {
-            self.atk - target_status.def
-        }
+        (self.atk * 10 / target_status.def).max(1)
     }
     pub fn can_beat_this_attack(&self, other_status: &BattleStatusInner) -> bool {
         let damage = self.calc_damage(other_status);

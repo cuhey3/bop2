@@ -11,6 +11,7 @@ use my_feature_core::feature::inquiry::Inquiry;
 use my_feature_core::feature::{Feature, FeatureId, FeatureInput, FeatureSignature};
 use my_feature_core::feature_common::FeatureCommon;
 use my_feature_core::feature_error::FeatureError;
+use wasm_bindgen_test::console_log;
 
 pub struct UseItemFeature {
     phase: CommonPhase,
@@ -165,7 +166,6 @@ impl Feature for UseItemFeature {
                     }
                     TargetType::LivingEnemy => {
                         let living_enemy_indexes = self.get_living_enemy_indexes(&input_feature_id);
-
                         let target_index = living_enemy_indexes.get(vec_input[2]).ok_or_else(||
                             FeatureError::new(
                                 module_path!(),
@@ -181,6 +181,9 @@ impl Feature for UseItemFeature {
                                 item.get_effects().clone(),
                             ),
                         );
+                        console_log!("living enemy indexes: {:?}", living_enemy_indexes);
+                        console_log!("target_index: {}", target_index);
+                        console_log!("target_feature_id: {}", target_feature_id);
                         data.set_is_valid(true);
                     }
                 }

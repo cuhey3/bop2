@@ -111,24 +111,21 @@ impl BattleInitFeature {
             let auction_feature_id = self.registering_feature_ids.pop().unwrap();
             let use_item_feature_id = self.registering_feature_ids.pop().unwrap();
             let moderator_feature_id = self.registering_feature_ids.pop().unwrap();
-            let status_feature_ids = self.registering_feature_ids.clone();
 
+            let status_feature_ids = self.registering_feature_ids.clone();
+            let mut registering_battle_status_features = vec![];
+            self.registering_feature_ids.iter().enumerate().for_each(|(i, feature_id)| {
+                registering_battle_status_features.push(BattleStatusFeature::new(
+                    *feature_id,
+                    i == 0,
+                    i,
+                ))
+            });
+            self.registering_battle_status_features = registering_battle_status_features;
             console_log!("auction_feature_id {:?}", auction_feature_id);
             console_log!("use_item_feature_id {:?}", use_item_feature_id);
             console_log!("moderator_feature_id {:?}", moderator_feature_id);
             console_log!("status_feature_ids {:?}", status_feature_ids);
-            self.registering_battle_status_features
-                .push(BattleStatusFeature::new(
-                    // 上で長さ確認しているから unwrap() ok
-                    self.registering_feature_ids.pop().unwrap(),
-                    true,
-                ));
-            self.registering_battle_status_features
-                .push(BattleStatusFeature::new(
-                    // 上で長さ確認しているから unwrap() ok
-                    self.registering_feature_ids.pop().unwrap(),
-                    false,
-                ));
             let status_inner_list = self
                 .registering_battle_status_features
                 .iter()

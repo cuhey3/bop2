@@ -55,34 +55,6 @@ impl ModeratorFeature {
         "ModeratorFeature"
     }
 
-    pub fn input_vec_common(&mut self, vec_input: Vec<usize>) -> (usize, InputConvert) {
-        let (legal_move_number, status_index) = self
-            .moderator_virtual
-            .get_legal_move_number_wrapper(&mut self.status_inner_list);
-        let mut input_convert = InputConvert::new_to_number(vec_input);
-        self.moderator_virtual.convert_input(
-            &mut input_convert,
-            status_index,
-            &mut self.status_inner_list,
-        );
-        (legal_move_number, input_convert)
-    }
-    pub fn test_input_vec(&mut self, vec_input: Vec<usize>) -> bool {
-        let (legal_move_number, input_convert) = self.input_vec_common(vec_input);
-        if !input_convert.is_success() {
-            return false;
-        }
-        input_convert.get_result_number() < legal_move_number
-    }
-
-    pub fn input_vec(&mut self, vec_input: Vec<usize>) {
-        let (_, input_convert) = self.input_vec_common(vec_input);
-        self.moderator_virtual.virtual_input_wrapper(
-            input_convert.get_result_number(),
-            &mut self.status_inner_list,
-        );
-    }
-
     pub fn get_current_input_status_index(&mut self) -> usize {
         let (_, status_index) = self
             .moderator_virtual
@@ -112,10 +84,35 @@ impl Feature for ModeratorFeature {
 
         match self.phase {
             ModeratorPhase::Moderate => {
+                console_log!(
+                    "virtual hp list: {:?}",
+                    self.status_inner_list
+                        .iter()
+                        .map(|inner| inner.get_hp())
+                        .collect::<Vec<_>>()
+                );
+                console_log!(
+                    "virtual atk list: {:?}",
+                    self.status_inner_list
+                        .iter()
+                        .map(|inner| inner.get_atk())
+                        .collect::<Vec<_>>()
+                );
+                console_log!(
+                    "virtual def list: {:?}",
+                    self.status_inner_list
+                        .iter()
+                        .map(|inner| inner.get_def())
+                        .collect::<Vec<_>>()
+                );
                 let (_, status_index) = self
                     .moderator_virtual
                     .get_legal_move_number_wrapper(&mut self.status_inner_list);
 
+                console_log!(
+                    "moderator request input to: {}",
+                    self.status_feature_ids[status_index]
+                );
                 self.phase = ModeratorPhase::WaitInput;
                 Ok((
                     vec![Order::SendCommand(
@@ -204,6 +201,11 @@ impl Feature for ModeratorFeature {
                 .ok_or_else(|| {
                     FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
                 })?;
+            console_log!(
+                "inquiry is use_item_to_moderator from {} {:?}",
+                data.get_input_feature_id(),
+                data.get_vec_input()
+            );
             self.common
                 .add_inquiry(BoP2Inquiries::create_inquiry_use_item_to_feature(
                     self.get_feature_id(),
@@ -242,9 +244,6 @@ impl Feature for ModeratorFeature {
             let vec_input = data.get_vec_input().clone();
             console_log!("input_feature_id: {}", input_feature_id);
             console_log!("vec_input: {:?}", vec_input);
-            let (has_winner, winner) = self
-                .moderator_virtual
-                .vec_input_wrapper(vec_input.clone(), &mut self.status_inner_list);
             if vec_input[0] == 0 {
                 self.common
                     .add_send_command(BoP2Commands::create_command_effect_to_status(
@@ -259,20 +258,22 @@ impl Feature for ModeratorFeature {
                     format!("{}: living enemy indexes length does not enough, input: {}, len: {}", Self::get_signature_static(), vec_input[1], living_enemy_indexes.len()),
                 ))?;
                 let target_feature_id = self.status_feature_ids[*target_status_index];
-                let target_def = self.status_inner_list[*target_status_index].get_def();
                 let own_status_index = self
                     .status_feature_ids
                     .iter()
                     .position(|id| id == input_feature_id)
                     .unwrap();
-                let own_atk = self.status_inner_list[own_status_index].get_atk();
-                let amount = (own_atk * 10 / target_def).max(1);
+                let amount = self.status_inner_list[own_status_index].calc_damage(&self.status_inner_list[*target_status_index]);
                 self.common
                     .add_send_command(BoP2Commands::create_command_effect_to_status(
                         target_feature_id,
                         vec![Effect::damage(amount)],
                     ));
+                console_log!("damage to {} amount {}", target_status_index, amount)
             }
+            let (has_winner, winner) = self
+                .moderator_virtual
+                .vec_input_wrapper(vec_input.clone(), &mut self.status_inner_list);
             if has_winner {
                 self.common
                     .add_send_command(ElementFeatureCommands::create_command_open_notify(

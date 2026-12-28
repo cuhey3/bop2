@@ -166,7 +166,8 @@ impl Virtual for AttackVirtual {
         if status_list[status_index].is_lose() {
             return phase_end;
         }
-        let target_index = vec_input[1];
+        self.memo_living_enemy_status_indexes[vec_input[1]];
+        let target_index = self.memo_living_enemy_status_indexes[vec_input[1]];
         if vec_input[0] == 0 {
             println!("player {} no attack", status_index);
             status_list[status_index].no_attack_gain();

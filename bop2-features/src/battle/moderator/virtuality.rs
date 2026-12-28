@@ -58,6 +58,12 @@ impl ModeratorVirtual {
                 // 合法手 0 状態で Winner がいることは想定していない
                 self.virtual_input_wrapper(0, status_list);
             } else {
+                console_log!(
+                    "current initiative: {:?} of {}(status_index: {})",
+                    self.initiative_inner.get_player_index_ordered(),
+                    self.initiative_position,
+                    status_index
+                );
                 return (number, status_index);
             }
         }

@@ -25,10 +25,11 @@ pub struct BattleStatusFeature {
     items: Vec<Item>,
     items_consumed: Vec<bool>,
     is_own: bool,
+    status_index: usize,
 }
 
 impl BattleStatusFeature {
-    pub fn new(feature_id: FeatureId, is_own: bool) -> Self {
+    pub fn new(feature_id: FeatureId, is_own: bool, status_index: usize) -> Self {
         BattleStatusFeature {
             phase: CommonPhase::StartUp,
             common: FeatureCommon::new(feature_id),
@@ -36,6 +37,7 @@ impl BattleStatusFeature {
             items: vec![],
             items_consumed: vec![],
             is_own,
+            status_index: 0,
         }
     }
 
@@ -121,6 +123,7 @@ impl Feature for BattleStatusFeature {
             for effect in effects {
                 effect.effect_to_status_inner(&mut self.battle_status_inner);
             }
+            console_log!("{} hp: {}", self.get_feature_id(), self.battle_status_inner.get_hp());
             self.phase = CommonPhase::Updated;
             Ok(true)
         } else if BoP2Commands::command_is_consume_item(feature_command) {
@@ -132,6 +135,7 @@ impl Feature for BattleStatusFeature {
                 })?;
             let item_index = data.get_index();
             self.items_consumed[item_index] = true;
+            console_log!("item {} consumed", self.items[item_index].get_label());
             Ok(true)
         } else {
             Ok(false)
