@@ -1,6 +1,7 @@
 use crate::battle::auction::drawable_data::AuctionWindowDrawableData;
 use crate::battle::auction::feature::AuctionFeature;
 use crate::battle::moderator::feature::ModeratorFeature;
+use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::overall::bid::Bid;
 use crate::overall::bop2_command_data::CurrentAuctionItemsCommandData;
 use crate::overall::bop2_commands::BoP2Commands;
@@ -37,6 +38,7 @@ pub struct AuctionWindowImpl {
     confirming_bid: Option<Bid>,
     auction_is_finished: bool,
     request_input_feature_id: Option<FeatureId>,
+    status_common: BattleStatusCommon,
 }
 
 impl AuctionWindowImpl {
@@ -56,6 +58,7 @@ impl AuctionWindowImpl {
             confirming_bid: None,
             auction_is_finished: false,
             request_input_feature_id: None,
+            status_common: BattleStatusCommon::new(),
         }
     }
     pub fn create_feature(feature_id: FeatureId) -> Box<dyn Feature> {
@@ -134,7 +137,13 @@ impl WindowFeatureInner for AuctionWindowImpl {
         match key {
             "ArrowUp" => {
                 let index = self.cursor_common.get_position_x();
-                self.current_bid_amounts[index] += 1;
+                let status_inner = self
+                    .status_common
+                    .get_status_inner_by_feature_id(&self.request_input_feature_id.unwrap())
+                    .unwrap();
+                if self.current_bid_amounts[index] < status_inner.get_gold() {
+                    self.current_bid_amounts[index] += 1;
+                }
             }
             "ArrowDown" => {
                 let index = self.cursor_common.get_position_x();
@@ -166,7 +175,23 @@ impl WindowFeatureInner for AuctionWindowImpl {
             .unwrap()
             .get_label();
         let amount = self.current_bid_amounts[self.cursor_common.get_position_x()];
-
+        let status_inner = self
+            .status_common
+            .get_status_inner_by_feature_id(&self.request_input_feature_id.unwrap())
+            .unwrap();
+        if status_inner.get_gold() < amount {
+            self.common
+                .add_send_command(ElementFeatureCommands::create_command_init_dialog(
+                    0,
+                    &self.common.get_feature_id(),
+                    false,
+                    false,
+                    vec!["所持金が不足しています。".to_owned()],
+                    vec![],
+                    vec![],
+                ));
+            return;
+        }
         self.confirming_bid = Some(Bid::new(
             self.current_listing_indexes[self.cursor_common.get_position_x()],
             self.request_input_feature_id.unwrap(),
@@ -195,7 +220,12 @@ impl WindowFeatureInner for AuctionWindowImpl {
         &mut self,
         feature_command: &FeatureCommand,
     ) -> Result<bool, FeatureError> {
-        if ElementFeatureCommands::command_is_open_window_with_feature_id(feature_command) {
+        if self
+            .status_common
+            .receive_command_notify_status_inner(feature_command)?
+        {
+            return Ok(true);
+        } else if ElementFeatureCommands::command_is_open_window_with_feature_id(feature_command) {
             let data = feature_command
                 .get_command_data()
                 .downcast_ref::<FeatureIdCommandData>()
@@ -259,6 +289,7 @@ impl WindowFeatureInner for AuctionWindowImpl {
                 self.auction_is_finished = true;
                 self.phase = WindowCommonPhase::Closing;
             } else {
+                self.auction_is_finished = false;
                 self.cursor_common = CursorCommon::new(
                     self.current_listing_indexes.len(),
                     1,

@@ -3,10 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <title>Bid of Power II</title>
+    <style>
+        body {
+            margin: 0;
+            height: 100%;
+            display: grid; place-items: center;
+            background-color: black;
+        }
+        div#svg-root {
+            width: 1000px;
+            height: 800px;
+        }
+    </style>
 </head>
 <body>
+<div id="svg-root">
+
+</div>
+<svg id="button-area" width="1000" height="400">
+    <circle cx="590" cy="240" r="90" fill="#8f3842"></circle>
+    <circle cx="840" cy="150" r="90" fill="#8f3842"></circle>
+    <rect x="150" y="40" width="110" height="110" fill="gray"></rect>
+    <rect x="150" y="260" width="110" height="110" fill="gray"></rect>
+    <rect x="260" y="150" width="110" height="110" fill="gray"></rect>
+    <rect x="40" y="150" width="110" height="110" fill="gray"></rect>
+</svg>
 <script type="module">
-    import init, {BoP2, ElementManager} from "./pkg/bop2_features.js?t=202611302100";
+    import init, {BoP2, ElementManager} from "./pkg/bop2_features.js?t=202612292200";
 
     await init();
 
@@ -19,6 +42,13 @@
     bop2.set_external_order(elementManager);
 
     const keys = ['a', 'Escape', 'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft'];
+    Array.from(document.querySelector('#button-area').children).forEach((element, i) => {
+        element.ontouchstart = (event) => {
+            bop2.input(keys[i]);
+            setExternalOrder()
+            event.preventDefault();
+        }
+    })
     window.onkeydown = (event) => {
         if (keys.indexOf(event.key) === -1) {
             return;

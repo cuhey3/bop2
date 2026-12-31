@@ -31,15 +31,7 @@ impl InitiativeInner {
 
     pub fn update_on_phase_end(&mut self) {
         if self.update_flag {
-            println!(
-                "player_index_orderd(before update) {:?}",
-                self.player_index_ordered
-            );
             self.player_index_ordered = self.next_initiative.clone();
-            println!(
-                "player_index_orderd(after update) {:?}",
-                self.player_index_ordered
-            );
             self.update_flag = false;
         }
     }

@@ -3,10 +3,8 @@ use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::overall::bid::Bid;
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;
-use crate::overall::bop2_inquiry_data::{
-    BidInquiryData, CurrentAuctionItemsInquiryData, UseItemInquiryData,
-};
-use crate::overall::item::{Item, ItemSignature};
+use crate::overall::bop2_inquiry_data::{BidInquiryData, CurrentAuctionItemsInquiryData};
+use crate::overall::item::Item;
 use my_feature_core::Order;
 use my_feature_core::common_phase::CommonPhase;
 use my_feature_core::feature::feature_command::FeatureCommand;
@@ -98,7 +96,7 @@ impl AuctionFeature {
         self.current_valid_bids.len() == self.auction_common.get_player_len()
     }
 
-    pub fn on_fulfilled_logic(&mut self) {
+    pub fn on_fulfilled_logic(&mut self) -> Vec<Bid> {
         let bid_listing_indexes = self
             .current_valid_bids
             .iter()
@@ -107,13 +105,14 @@ impl AuctionFeature {
                 let player_index = bid.get_player_index();
                 let feature_id = bid.get_feature_id();
                 console_log!("send item {} {} {}", player_index, amount, feature_id);
+                let item = self
+                    .ordered_listing_items
+                    .get(bid.get_listing_index())
+                    .unwrap();
                 self.common
                     .add_send_command(BoP2Commands::create_command_auction_send_item(
                         feature_id,
-                        self.ordered_listing_items
-                            .get(bid.get_listing_index())
-                            .unwrap()
-                            .clone(),
+                        item.clone(),
                     ));
                 bid.get_listing_index()
             })
@@ -131,7 +130,9 @@ impl AuctionFeature {
                     .clone()
             })
             .collect::<Vec<_>>();
+        let cloned = self.current_valid_bids.clone();
         self.current_valid_bids.clear();
+        cloned
     }
 
     pub fn create_notify_auction_update_command(&mut self) -> FeatureCommand {
@@ -194,7 +195,9 @@ impl Feature for AuctionFeature {
             let bid = data.get_bid();
             let result = self.bid_entry_logic(bid);
             if self.current_auction_is_fulfilled() {
-                self.on_fulfilled_logic();
+                let summary = self.on_fulfilled_logic();
+                data.set_is_fulfilled(true);
+                data.set_valid_bids(summary);
                 let feature_command = self.create_notify_auction_update_command();
                 self.common.add_send_command(feature_command)
             }

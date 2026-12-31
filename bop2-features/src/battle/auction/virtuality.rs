@@ -17,9 +17,11 @@ impl AuctionCommon {
     pub fn new(player_len: usize, items_len: usize) -> Self {
         let mut current_auction_listing_indexes = vec![];
         let mut all_listing_indexes = (0..items_len).collect::<Vec<_>>();
-        all_listing_indexes.drain(0..player_len + 1).for_each(|i| {
-            current_auction_listing_indexes.push(i);
-        });
+        all_listing_indexes
+            .drain(0..(player_len + 1).min(items_len))
+            .for_each(|i| {
+                current_auction_listing_indexes.push(i);
+            });
         AuctionCommon {
             current_len: current_auction_listing_indexes.len(),
             current_auction_listing_indexes,
@@ -110,10 +112,6 @@ impl AuctionVirtual {
         if self.player_current_bid_amounts[status_index].is_some() {
             return (0, None);
         }
-        println!(
-            "start input: {}, count_mode: {}",
-            input_move_number, count_mode
-        );
         let mut move_count = 0;
 
         // println!("player_current_bid_amounts {:?}", self.player_current_bid_amounts);
@@ -170,8 +168,6 @@ impl AuctionVirtual {
                 max_bid_amount = player_gold
                     .min(max_biddable_amount_another_player - 1)
                     .max(min_bid_amount);
-                println!("{} min_bid_amount: {}", listing_index, min_bid_amount);
-                println!("{} max_bid_amount: {}", listing_index, max_bid_amount);
             } else {
                 // まだ入札がないアイテムの場合
                 // 最小入札価格は自明
@@ -181,9 +177,6 @@ impl AuctionVirtual {
                 max_bid_amount = player_gold
                     .min(self.memo_max_waiting_player_gold - 1)
                     .max(min_bid_amount);
-
-                println!("{} min_bid_amount: {}", listing_index, min_bid_amount);
-                println!("{} max_bid_amount: {}", listing_index, max_bid_amount);
             };
 
             let move_number = max_bid_amount - min_bid_amount + 1;
@@ -238,10 +231,6 @@ impl AuctionVirtual {
                 if max_bid_amount < self.memo_valid_bid_max_amount
                     && self.memo_valid_bid_max_amount < player_gold
                 {
-                    println!(
-                        "additional_bid_amount 1: {}",
-                        self.memo_valid_bid_max_amount + 1
-                    );
                     if count_mode {
                         move_count += 1;
                     } else {
@@ -298,10 +287,6 @@ impl AuctionVirtual {
                     && self.memo_valid_bid_max_amount < self.memo_max_waiting_player_gold
                     && self.memo_max_waiting_player_gold < player_gold
                 {
-                    println!(
-                        "additional_bid_amount 2: {}",
-                        self.memo_max_waiting_player_gold + 1
-                    );
                     if count_mode {
                         move_count += 1;
                     } else {
@@ -357,10 +342,6 @@ impl AuctionVirtual {
                 if max_bid_amount < self.memo_max_waiting_player_gold
                     && self.memo_max_waiting_player_gold < player_gold
                 {
-                    println!(
-                        "additional_bid_amount 2: {}",
-                        self.memo_max_waiting_player_gold + 1
-                    );
                     if count_mode {
                         move_count += 1;
                     } else {
@@ -418,14 +399,6 @@ impl AuctionVirtual {
     }
 
     pub fn update_initiative(&mut self, initiative_inner: &mut InitiativeInner) {
-        console_log!(
-            "player_current_bid_amounts {:?}",
-            self.player_current_bid_amounts
-        );
-        console_log!(
-            "next initiative {:?}",
-            initiative_inner.get_next_initiative()
-        );
         let mut next_initiative = initiative_inner.get_player_index_ordered().clone();
         next_initiative.reverse();
         next_initiative.sort_by(|a, b| {
@@ -434,11 +407,6 @@ impl AuctionVirtual {
                 .cmp(&self.player_current_bid_amounts[*a].unwrap())
         });
         initiative_inner.set_next_initiative(next_initiative);
-        println!(
-            "initiative changed from {:?} to {:?}",
-            initiative_inner.get_player_index_ordered(),
-            initiative_inner.get_next_initiative()
-        );
     }
 
     pub fn phase_end_logic(
@@ -446,13 +414,7 @@ impl AuctionVirtual {
         initiative_inner: &mut InitiativeInner,
         status_list: &mut Vec<BattleStatusInner>,
     ) {
-        console_log!("auction virtual phase_end_logic 1");
         self.update_initiative(initiative_inner);
-        console_log!("auction virtual phase_end_logic 2");
-        println!(
-            "old listing indexes: {:?}",
-            self.common.get_current_auction_listing_indexes()
-        );
 
         let bid_listing_indexes = self
             .current_valid_bids
@@ -462,17 +424,10 @@ impl AuctionVirtual {
                 let player_index = bid.get_player_index();
                 status_list[player_index].subtract_gold(amount);
                 let bid_listing_index = bid.get_listing_index();
-                println!("add item done");
                 status_list[player_index].add_item_inner(
                     self.ordered_listing_items[bid_listing_index]
                         .take()
                         .unwrap(),
-                );
-                println!(
-                    "player {} use {}, gain 3, current gold: {}",
-                    player_index,
-                    amount,
-                    status_list[player_index].get_gold()
                 );
                 bid_listing_index
             })
@@ -481,15 +436,6 @@ impl AuctionVirtual {
         self.common.update_listing_index(&bid_listing_indexes);
         self.player_current_bid_amounts = vec![None; self.common.get_player_len()];
         self.current_valid_bids.clear();
-
-        println!(
-            "cleared listing indexes: {:?}",
-            self.common.get_current_auction_listing_indexes()
-        );
-        println!(
-            "new listing indexes: {:?}",
-            self.common.get_current_auction_listing_indexes()
-        );
     }
 
     pub fn bid_entry_logic(&mut self, bid: Bid) {
@@ -540,7 +486,6 @@ impl Virtual for AuctionVirtual {
         else {
             return false;
         };
-        println!("{:?}", bid);
         self.bid_entry_logic(bid);
 
         let phase_end = self.current_valid_bids.len() == self.common.get_player_len();
@@ -574,19 +519,15 @@ impl Virtual for AuctionVirtual {
         initiative_inner: &mut InitiativeInner,
         status_list: &mut Vec<BattleStatusInner>,
     ) -> bool {
-        console_log!("auction virtual virtual_vec_input");
-
         let bid = Bid::new(vec_input[0], 0, status_index, vec_input[1]);
-        let bid_amount = bid.get_amount();
         self.bid_entry_logic(bid);
 
-        let phase_end = self.current_valid_bids.len() == self.common.get_player_len();
-        console_log!("auction virtual virtual_vec_input 2");
+        let phase_is_end = self.current_valid_bids.len() == self.common.get_player_len();
 
-        if phase_end {
+        if phase_is_end {
             self.phase_end_logic(initiative_inner, status_list);
         }
 
-        phase_end
+        phase_is_end
     }
 }

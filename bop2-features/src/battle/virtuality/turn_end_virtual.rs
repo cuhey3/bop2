@@ -37,7 +37,7 @@ impl Virtual for TurnEndVirtual {
         for status in status_list.iter_mut() {
             status.gain();
         }
-        println!("\nturn end\n");
+        // println!("\nturn end\n");
         true
     }
 

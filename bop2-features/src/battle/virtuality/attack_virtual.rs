@@ -37,22 +37,25 @@ impl AttackVirtual {
                 // 残りの 1 人に必ず攻撃するから 1 手しかない
                 1
             } else {
-                // 人数分 + 「攻撃しない」の選択肢がある
-                self.memo_living_enemy_status_indexes.len() + 1
+                // 生きている敵の数 + 「(前回攻撃スキップしていないならば)攻撃しない」の選択肢がある
+                self.memo_living_enemy_status_indexes.len()
+                    + if status_list[status_index].can_skip_attack() {
+                        1
+                    } else {
+                        0
+                    }
             }
         } else {
             if input_convert.is_none() {
                 if input_move_number == self.memo_living_enemy_status_indexes.len() {
                     println!("player {} no attack", status_index);
                     status_list[status_index].no_attack_gain();
+                    status_list[status_index].set_can_skip_attack(false);
                 } else {
                     let target_index = self.memo_living_enemy_status_indexes[input_move_number];
                     let damage = status_list[status_index].calc_damage(&status_list[target_index]);
-                    println!(
-                        "player {} attack player {}, damage: {}",
-                        status_index, target_index, damage
-                    );
                     status_list[target_index].damage(damage);
+                    status_list[status_index].set_can_skip_attack(true);
                 }
                 0
             } else {
@@ -124,9 +127,9 @@ impl Virtual for AttackVirtual {
         initiative_inner: &mut InitiativeInner,
         status_list: &mut Vec<BattleStatusInner>,
     ) -> bool {
-        let phase_end = initiative_position == self.last_initiative_position;
+        let phase_is_end = initiative_position == self.last_initiative_position;
         if status_list[status_index].is_lose() {
-            return phase_end;
+            return phase_is_end;
         }
         let _ = self.get_legal_move_number_common_logic(
             false,
@@ -135,7 +138,7 @@ impl Virtual for AttackVirtual {
             status_index,
             status_list,
         );
-        phase_end
+        phase_is_end
     }
 
     fn convert_input(
@@ -170,15 +173,12 @@ impl Virtual for AttackVirtual {
         self.memo_living_enemy_status_indexes[vec_input[1]];
         let target_index = self.memo_living_enemy_status_indexes[vec_input[1]];
         if vec_input[0] == 0 {
-            println!("player {} no attack", status_index);
             status_list[status_index].no_attack_gain();
+            status_list[status_index].set_can_skip_attack(false);
         } else {
             let damage = status_list[status_index].calc_damage(&status_list[target_index]);
-            println!(
-                "player {} attack player {}, damage: {}",
-                status_index, target_index, damage
-            );
             status_list[target_index].damage(damage);
+            status_list[status_index].set_can_skip_attack(true);
         }
         phase_end
     }

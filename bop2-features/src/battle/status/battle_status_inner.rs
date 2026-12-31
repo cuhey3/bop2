@@ -9,6 +9,7 @@ pub struct BattleStatusInner {
     max_hp: usize,
     atk: usize,
     def: usize,
+    can_skip_attack: bool,
 }
 
 impl BattleStatusInner {
@@ -21,6 +22,7 @@ impl BattleStatusInner {
             max_hp: 50,
             atk: 10,
             def: 10,
+            can_skip_attack: false,
         }
     }
 
@@ -150,6 +152,14 @@ impl BattleStatusInner {
         } else {
             self.hp -= damage;
         }
+    }
+
+    pub fn can_skip_attack(&self) -> bool {
+        self.can_skip_attack
+    }
+
+    pub fn set_can_skip_attack(&mut self, can_skip_attack: bool) {
+        self.can_skip_attack = can_skip_attack
     }
 
     pub fn no_attack_gain(&mut self) {

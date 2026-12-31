@@ -48,6 +48,8 @@ pub struct BidInquiryData {
     bid: Bid,
     is_current_auction_fulfilled: bool,
     is_valid: bool,
+    is_fulfilled: bool,
+    valid_bids: Vec<Bid>,
 }
 
 impl BidInquiryData {
@@ -56,6 +58,8 @@ impl BidInquiryData {
             bid,
             is_current_auction_fulfilled: false,
             is_valid: false,
+            is_fulfilled: false,
+            valid_bids: vec![],
         })
     }
 
@@ -81,6 +85,22 @@ impl BidInquiryData {
 
     pub fn set_is_current_auction_fulfilled(&mut self, is_valid: bool) {
         self.is_current_auction_fulfilled = is_valid;
+    }
+
+    pub fn is_fulfilled(&self) -> bool {
+        self.is_fulfilled
+    }
+
+    pub fn set_is_fulfilled(&mut self, is_valid: bool) {
+        self.is_fulfilled = is_valid;
+    }
+
+    pub fn get_valid_bids(&self) -> &Vec<Bid> {
+        &self.valid_bids
+    }
+
+    pub fn set_valid_bids(&mut self, valid_bids: Vec<Bid>) {
+        self.valid_bids = valid_bids;
     }
 }
 

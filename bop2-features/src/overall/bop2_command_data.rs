@@ -77,16 +77,19 @@ impl SendItemCommandData {
 pub struct StatusInnerCommandData {
     status_ids: Vec<FeatureId>,
     status_inner_list: Vec<BattleStatusInner>,
+    index_is_cpu_player: Vec<bool>,
 }
 
 impl StatusInnerCommandData {
     pub fn new_boxed(
         status_ids: Vec<FeatureId>,
         status_inner_list: Vec<BattleStatusInner>,
+        index_is_cpu_player: Vec<bool>,
     ) -> Box<Self> {
         Box::new(Self {
             status_ids,
             status_inner_list,
+            index_is_cpu_player,
         })
     }
 
@@ -96,6 +99,10 @@ impl StatusInnerCommandData {
 
     pub fn get_status_inner_list(&self) -> &Vec<BattleStatusInner> {
         &self.status_inner_list
+    }
+
+    pub fn get_index_is_cpu_player(&self) -> &Vec<bool> {
+        &self.index_is_cpu_player
     }
 }
 
@@ -124,6 +131,73 @@ impl ConsumeItemCommandData {
 
     pub fn get_index(&self) -> usize {
         self.index
+    }
+}
+
+pub struct BattleInitCommandData {
+    has_cpu: bool,
+    player_number: usize,
+    same_seed: bool,
+}
+
+impl BattleInitCommandData {
+    pub fn new_boxed(has_cpu: bool, player_number: usize, same_seed: bool) -> Box<Self> {
+        Box::new(BattleInitCommandData {
+            has_cpu,
+            player_number,
+            same_seed,
+        })
+    }
+
+    pub fn has_cpu(&self) -> bool {
+        self.has_cpu
+    }
+
+    pub fn get_player_number(&self) -> usize {
+        self.player_number
+    }
+
+    pub fn get_same_seed(&self) -> bool {
+        self.same_seed
+    }
+}
+
+pub struct CpuVecInputCommandData {
+    feature_id: FeatureId,
+    status_index: usize,
+    phase_string: String,
+    vec_input: Vec<usize>,
+}
+
+impl CpuVecInputCommandData {
+    pub fn new_boxed(
+        feature_id: FeatureId,
+        status_index: usize,
+        phase_string: String,
+        vec_input: Vec<usize>,
+    ) -> Box<Self> {
+        Box::new(CpuVecInputCommandData {
+            feature_id,
+            status_index,
+            phase_string,
+            vec_input,
+        })
+    }
+
+    pub fn get_feature_id(&self) -> FeatureId {
+        self.feature_id
+    }
+
+    pub fn get_status_index(&self) -> usize {
+        self.status_index
+    }
+
+    pub fn get_phase_string(&self) -> &str {
+        &self.phase_string
+    }
+
+    pub fn get_vec_input(&self) -> &Vec<usize> {
+        &self.vec_input
     }
 }
 
@@ -158,6 +232,18 @@ impl CommandData for EffectsCommandData {
 }
 
 impl CommandData for ConsumeItemCommandData {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl CommandData for BattleInitCommandData {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl CommandData for CpuVecInputCommandData {
     fn as_any(&self) -> &dyn Any {
         self
     }

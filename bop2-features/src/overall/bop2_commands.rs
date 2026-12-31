@@ -1,8 +1,9 @@
 use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::overall::bid::Bid;
 use crate::overall::bop2_command_data::{
-    ConsumeItemCommandData, CurrentAuctionItemsCommandData, EffectsCommandData,
-    RequestBattleInputCommandData, SendItemCommandData, StatusInnerCommandData,
+    BattleInitCommandData, ConsumeItemCommandData, CpuVecInputCommandData,
+    CurrentAuctionItemsCommandData, EffectsCommandData, RequestBattleInputCommandData,
+    SendItemCommandData, StatusInnerCommandData,
 };
 use crate::overall::item::{Effect, Item};
 use my_feature_core::feature::FeatureId;
@@ -47,11 +48,15 @@ impl BoP2Commands {
         "consumeItem"
     }
 
-    pub fn create_command_battle_init() -> FeatureCommand {
+    pub fn command_string_detour_cpu_vec_input() -> &'static str {
+        "detourCpuVecInput"
+    }
+
+    pub fn create_command_battle_init(same_seed: bool, player_number: usize) -> FeatureCommand {
         FeatureCommand::new(
             None,
             Self::command_string_battle_init().to_owned(),
-            NoData::boxed(),
+            BattleInitCommandData::new_boxed(true, player_number, same_seed),
         )
     }
 
@@ -105,11 +110,12 @@ impl BoP2Commands {
     pub fn create_command_notify_status_inner(
         status_ids: Vec<FeatureId>,
         status_inner_list: Vec<BattleStatusInner>,
+        index_is_cpu_player: Vec<bool>,
     ) -> FeatureCommand {
         FeatureCommand::new(
             None,
             Self::command_string_notify_status_inner().to_owned(),
-            StatusInnerCommandData::new_boxed(status_ids, status_inner_list),
+            StatusInnerCommandData::new_boxed(status_ids, status_inner_list, index_is_cpu_player),
         )
     }
 
@@ -129,6 +135,19 @@ impl BoP2Commands {
             Some(feature_id),
             Self::command_string_consume_item().to_owned(),
             ConsumeItemCommandData::new_boxed(item_index),
+        )
+    }
+
+    pub fn create_command_detour_cpu_vec_input(
+        feature_id: FeatureId,
+        status_index: usize,
+        phase_string: String,
+        vec_input: Vec<usize>,
+    ) -> FeatureCommand {
+        FeatureCommand::new(
+            None,
+            Self::command_string_detour_cpu_vec_input().to_owned(),
+            CpuVecInputCommandData::new_boxed(feature_id, status_index, phase_string, vec_input),
         )
     }
 
@@ -166,5 +185,9 @@ impl BoP2Commands {
 
     pub fn command_is_consume_item(feature_command: &FeatureCommand) -> bool {
         feature_command.get_command_string() == Self::command_string_consume_item()
+    }
+
+    pub fn command_is_detour_cpu_vec_input(feature_command: &FeatureCommand) -> bool {
+        feature_command.get_command_string() == Self::command_string_detour_cpu_vec_input()
     }
 }

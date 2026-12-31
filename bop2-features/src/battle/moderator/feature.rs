@@ -1,27 +1,26 @@
-use crate::battle::auction::feature::AuctionFeature;
+use crate::battle::features::battle_init::ModeratorArg;
 use crate::battle::moderator::virtuality::ModeratorVirtual;
 use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::status::battle_status_inner::BattleStatusInner;
-use crate::battle::status::feature::BattleStatusFeature;
+use crate::battle::virtuality::item_inner::ItemInner;
 use crate::battle::virtuality::{InputConvert, Virtual};
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;
-use crate::overall::bop2_inquiry_data::{
-    AttackInquiryData, BidInquiryData, CurrentAuctionItemsInquiryData, UseItemInquiryData,
-};
+use crate::overall::bop2_inquiry_data::{AttackInquiryData, BidInquiryData, UseItemInquiryData};
 use crate::overall::item::{Effect, Item};
 use my_feature_core::Order;
-use my_feature_core::common_phase::CommonPhase;
 use my_feature_core::feature::feature_command::FeatureCommand;
 use my_feature_core::feature::inquiry::Inquiry;
 use my_feature_core::feature::{Feature, FeatureId, FeatureInput, FeatureSignature};
 use my_feature_core::feature_common::FeatureCommon;
 use my_feature_core::feature_error::FeatureError;
-use my_feature_tools::common_inquiry_data::CreateFeatureIdInquiryData;
 use my_feature_wasm_tools::element_feature_commands::ElementFeatureCommands;
+use rand::prelude::{SliceRandom, SmallRng};
+use rand::{Rng, SeedableRng};
 use wasm_bindgen_test::console_log;
 
 enum ModeratorPhase {
+    StartUp,
     Moderate,
     WaitInput,
     WaitUpdate,
@@ -34,6 +33,9 @@ pub struct ModeratorFeature {
     moderator_virtual: ModeratorVirtual,
     status_feature_ids: Vec<FeatureId>,
     status_inner_list: Vec<BattleStatusInner>,
+    index_is_cpu_player: Vec<bool>,
+    items: Vec<Item>,
+    rng: SmallRng,
 }
 
 impl ModeratorFeature {
@@ -43,15 +45,31 @@ impl ModeratorFeature {
         use_item_feature_id: FeatureId,
         status_feature_ids: Vec<FeatureId>,
         status_inner_list: Vec<BattleStatusInner>,
+        moderator_arg: ModeratorArg,
+        items: Vec<Item>,
     ) -> Result<Self, FeatureError> {
+        let player_number = moderator_arg.get_player_number();
+        let mut index_is_cpu_player = if moderator_arg.has_cpu() {
+            vec![true; player_number]
+        } else {
+            vec![false; player_number]
+        };
+        let seed = moderator_arg.get_seed();
+        index_is_cpu_player[0] = false;
         Ok(ModeratorFeature {
-            phase: ModeratorPhase::Moderate,
+            phase: ModeratorPhase::StartUp,
             common: FeatureCommon::new(feature_id),
+            moderator_virtual: ModeratorVirtual::new(
+                moderator_arg.get_player_number(),
+                items.clone(),
+            ),
+            items,
             auction_feature_id,
             use_item_feature_id,
-            moderator_virtual: ModeratorVirtual::new(2, Item::get_items_4_for_dev()),
             status_feature_ids,
             status_inner_list,
+            index_is_cpu_player,
+            rng: SmallRng::seed_from_u64(seed),
         })
     }
 
@@ -73,6 +91,19 @@ impl Feature for ModeratorFeature {
         }
 
         match self.phase {
+            ModeratorPhase::StartUp => {
+                self.phase = ModeratorPhase::Moderate;
+                Ok((
+                    vec![Order::SendCommand(
+                        BoP2Commands::create_command_notify_status_inner(
+                            self.status_feature_ids.clone(),
+                            self.status_inner_list.clone(),
+                            self.index_is_cpu_player.clone(),
+                        ),
+                    )],
+                    true,
+                ))
+            }
             ModeratorPhase::Moderate => {
                 console_log!(
                     "virtual hp list: {:?}",
@@ -95,24 +126,50 @@ impl Feature for ModeratorFeature {
                         .map(|inner| inner.get_def())
                         .collect::<Vec<_>>()
                 );
-                let (_, status_index) = self
+                let (move_number, status_index) = self
                     .moderator_virtual
                     .get_legal_move_number_wrapper(&mut self.status_inner_list);
 
-                console_log!(
-                    "moderator request input to: {}",
-                    self.status_feature_ids[status_index]
-                );
-                self.phase = ModeratorPhase::WaitInput;
-                Ok((
-                    vec![Order::SendCommand(
-                        BoP2Commands::create_command_request_battle_input(
-                            self.status_feature_ids[status_index],
-                            self.moderator_virtual.get_phase_str(),
-                        ),
-                    )],
-                    true,
-                ))
+                if self.index_is_cpu_player[status_index] {
+                    let (_, _, _, mut moves) = dig_one(
+                        &mut self.moderator_virtual,
+                        &mut self.status_inner_list,
+                        2,
+                        0,
+                    );
+                    let input_number = moves.pop().unwrap().1;
+
+                    let mut input_convert = InputConvert::new_to_vec(input_number);
+                    self.moderator_virtual.convert_input(
+                        &mut input_convert,
+                        status_index,
+                        &mut self.status_inner_list,
+                    );
+                    console_log!("convert_input {:?}", input_convert.get_result_vec().clone());
+                    self.phase = ModeratorPhase::WaitInput;
+                    Ok((
+                        vec![Order::SendCommand(
+                            BoP2Commands::create_command_detour_cpu_vec_input(
+                                self.status_feature_ids[status_index],
+                                status_index,
+                                self.moderator_virtual.get_phase_str().to_owned(),
+                                input_convert.get_result_vec().clone(),
+                            ),
+                        )],
+                        true,
+                    ))
+                } else {
+                    self.phase = ModeratorPhase::WaitInput;
+                    Ok((
+                        vec![Order::SendCommand(
+                            BoP2Commands::create_command_request_battle_input(
+                                self.status_feature_ids[status_index],
+                                self.moderator_virtual.get_phase_str(),
+                            ),
+                        )],
+                        true,
+                    ))
+                }
             }
             ModeratorPhase::WaitInput | ModeratorPhase::WaitUpdate => Ok((vec![], false)),
         }
@@ -133,6 +190,9 @@ impl Feature for ModeratorFeature {
     fn receive_command(&mut self, feature_command: &FeatureCommand) -> Result<bool, FeatureError> {
         if BoP2Commands::command_is_battle_start(feature_command) {
             console_log!("battle start {}", self.status_feature_ids.len());
+            Ok(true)
+        } else if ElementFeatureCommands::command_is_response_from_dialog(feature_command) {
+            self.phase = ModeratorPhase::Moderate;
             Ok(true)
         } else {
             Ok(false)
@@ -164,8 +224,63 @@ impl Feature for ModeratorFeature {
                     .add_send_command(BoP2Commands::create_command_notify_status_inner(
                         self.status_feature_ids.clone(),
                         self.status_inner_list.clone(),
+                        self.index_is_cpu_player.clone(),
                     ));
-                self.phase = ModeratorPhase::Moderate;
+                let bid = data.get_bid();
+                let status_index = self
+                    .status_feature_ids
+                    .iter()
+                    .position(|id| &bid.get_feature_id() == id)
+                    .unwrap();
+                if data.is_fulfilled() {
+                    let summary_text = data
+                        .get_valid_bids()
+                        .iter()
+                        .map(|bid| {
+                            format!(
+                                "{}: {}({}Gold)",
+                                self.items.get(bid.get_listing_index()).unwrap().get_label(),
+                                if self.index_is_cpu_player[bid.get_player_index()] {
+                                    "CPU"
+                                } else {
+                                    "あなた"
+                                },
+                                bid.get_amount()
+                            )
+                        })
+                        .collect::<Vec<String>>()
+                        .join(", ");
+                    self.common.add_send_command(
+                        ElementFeatureCommands::create_command_init_dialog(
+                            0,
+                            &self.get_feature_id(),
+                            true,
+                            false,
+                            vec!["オークションが確定しました:".to_owned(), summary_text],
+                            vec![],
+                            vec![],
+                        ),
+                    );
+                } else if self.index_is_cpu_player[status_index] {
+                    let message = format!(
+                        "CPUが {} に {} Goldで入札",
+                        self.items[bid.get_listing_index()].get_label(),
+                        bid.get_amount()
+                    );
+                    self.common.add_send_command(
+                        ElementFeatureCommands::create_command_init_dialog(
+                            0,
+                            &self.get_feature_id(),
+                            true,
+                            false,
+                            vec![message.to_owned()],
+                            vec![],
+                            vec![],
+                        ),
+                    );
+                } else {
+                    self.phase = ModeratorPhase::Moderate;
+                }
             } else {
                 panic!()
             }
@@ -193,23 +308,44 @@ impl Feature for ModeratorFeature {
                     .add_send_command(BoP2Commands::create_command_notify_status_inner(
                         self.status_feature_ids.clone(),
                         self.status_inner_list.clone(),
+                        self.index_is_cpu_player.clone(),
                     ));
                 self.phase = ModeratorPhase::Moderate;
             } else {
                 panic!()
             }
         } else if BoP2Inquiries::inquiry_is_attack_to_moderator(inquiry) {
+            let damage_text1;
+            let damage_text2;
+
             let data = inquiry.get_mut_inquiry_data2::<AttackInquiryData>()?;
             let input_feature_id = data.get_input_feature_id();
             let vec_input = data.get_vec_input().clone();
             console_log!("input_feature_id: {}", input_feature_id);
             console_log!("vec_input: {:?}", vec_input);
+            let status_index = self
+                .status_feature_ids
+                .iter()
+                .position(|id| data.get_input_feature_id() == id)
+                .unwrap();
+            let player_name = if self.index_is_cpu_player[status_index] {
+                "CPU"
+            } else {
+                "あなた"
+            };
+            let opponent_name = if self.index_is_cpu_player[status_index] {
+                "あなた"
+            } else {
+                "CPU"
+            };
             if vec_input[0] == 0 {
                 self.common
                     .add_send_command(BoP2Commands::create_command_effect_to_status(
                         *input_feature_id,
                         vec![Effect::gain(1)],
                     ));
+                damage_text1 = format!("{} は誰も攻撃しなかった", player_name);
+                damage_text2 = "1 Gold 獲得".to_owned();
             } else {
                 let living_enemy_indexes =
                     BattleStatusCommon::get_living_enemy_indexes_by_feature_id_static(
@@ -235,7 +371,9 @@ impl Feature for ModeratorFeature {
                         target_feature_id,
                         vec![Effect::damage(amount)],
                     ));
-                console_log!("damage to {} amount {}", target_status_index, amount)
+                console_log!("damage to {} amount {}", target_status_index, amount);
+                damage_text1 = format!("{} は {} を攻撃:", player_name, opponent_name);
+                damage_text2 = format!("{} に {} のダメージ", opponent_name, amount);
             }
             let (has_winner, winner) = self
                 .moderator_virtual
@@ -243,13 +381,81 @@ impl Feature for ModeratorFeature {
             if has_winner {
                 self.common
                     .add_send_command(ElementFeatureCommands::create_command_open_notify(
-                        format!("{}人目の勝利です", winner + 1).as_str(),
+                        format!("{}の勝利です", player_name).as_str(),
                         "",
                     ))
             } else {
-                self.phase = ModeratorPhase::Moderate;
+                self.common
+                    .add_send_command(ElementFeatureCommands::create_command_init_dialog(
+                        0,
+                        &self.get_feature_id(),
+                        true,
+                        false,
+                        vec![damage_text1, damage_text2],
+                        vec![],
+                        vec![],
+                    ));
             }
         }
         Ok(())
     }
+}
+
+fn dig_one(
+    moderator_virtual: &mut ModeratorVirtual,
+    status_inner: &mut Vec<BattleStatusInner>,
+    player_len: usize,
+    dig_depth: usize,
+) -> (bool, usize, usize, Vec<(usize, usize)>) {
+    let (legal_move_number, player_index) =
+        moderator_virtual.get_legal_move_number_wrapper(status_inner);
+
+    let mut most_depth_lose = 0;
+    let mut most_depth_move = 0;
+    let mut most_depth_winner = 0;
+    let mut past_moves = vec![];
+    for i in 0..legal_move_number {
+        let mut moderator_virtual_cloned = moderator_virtual.clone();
+        let mut status_inner_cloned = status_inner.clone();
+        let (has_winner, winner) =
+            moderator_virtual_cloned.virtual_input_wrapper(i, &mut status_inner_cloned);
+        if has_winner {
+            if winner == player_index {
+                return (has_winner, winner, dig_depth, vec![(player_index, i)]);
+            } else {
+                if most_depth_lose < dig_depth {
+                    most_depth_lose = dig_depth;
+                    most_depth_move = i;
+                }
+                continue;
+            }
+        } else {
+            if dig_depth > 32 {
+                return (false, 0, dig_depth, vec![]);
+            }
+            let (has_winner, winner, dig_depth, mut p) = dig_one(
+                &mut moderator_virtual_cloned,
+                &mut status_inner_cloned,
+                player_len,
+                dig_depth + 1,
+            );
+            if has_winner {
+                if winner == player_index {
+                    past_moves = p;
+                    past_moves.push((player_index, i));
+                    return (has_winner, winner, dig_depth, past_moves);
+                } else {
+                    if most_depth_lose < dig_depth {
+                        past_moves = p;
+                        most_depth_lose = dig_depth;
+                        most_depth_move = i;
+                        most_depth_winner = winner;
+                    }
+                    continue;
+                }
+            }
+        }
+    }
+    past_moves.push((player_index, most_depth_move));
+    (true, most_depth_winner, most_depth_lose, past_moves)
 }

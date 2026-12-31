@@ -72,7 +72,7 @@ impl BattleMenuDrawer {
         drawer_common
             .svg_element_by_tag_name(SvgTag::Text)?
             .parent(menu_top_element_g.raw_ref())?
-            .text("降参")?
+            .text("再戦")?
             .x(offset_x + diff_x)?
             .y(offset_y + diff_y)?
             .fill("black")?

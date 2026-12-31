@@ -3,7 +3,6 @@ use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::battle::virtuality::item_inner::TargetType;
 use crate::battle::virtuality::{InputConvert, Virtual};
-use wasm_bindgen_test::console_log;
 
 #[derive(Clone)]
 pub struct UseItemVirtual {
@@ -44,38 +43,6 @@ impl UseItemVirtual {
             }
             if !has_can_use_item {
                 has_can_use_item = true;
-                if count_mode {
-                    move_count += 1;
-                } else {
-                    if input_convert.is_none() {
-                        if input_move_number == 0 {
-                            break;
-                        }
-                    } else {
-                        let input_convert = input_convert.as_mut().unwrap();
-                        // input_move_number を vec![use_flag, item_index, amount] に変換を試みる
-                        if input_convert.is_number_to_vec() {
-                            let input_move_number = input_convert.get_mut_input_number();
-                            if *input_move_number == 0 {
-                                input_convert.set_result_vec(vec![0, 0, 0]);
-                                input_convert.set_is_success(true);
-                                return 0;
-                            } else {
-                                *input_move_number -= 1;
-                            }
-                        } else {
-                            // vec![item_index, amount] を input_move_number に変換を試みる
-                            let input_vec = input_convert.get_mut_input_vec();
-                            if input_vec[0] == 0 {
-                                input_convert.set_is_success(true);
-                                return 0;
-                            } else {
-                                let result_number = input_convert.get_mut_result_number();
-                                *result_number += 1;
-                            }
-                        }
-                    }
-                }
             }
             match item_inner.get_target_type() {
                 TargetType::Nothing => {
@@ -104,7 +71,7 @@ impl UseItemVirtual {
                             } else {
                                 // vec![item_index, amount] を input_move_number に変換を試みる
                                 let input_vec = input_convert.get_mut_input_vec();
-                                if input_vec[1] == item_index {
+                                if input_vec[0] == 1 && input_vec[1] == item_index {
                                     input_convert.set_is_success(true);
                                     return 0;
                                 } else {
@@ -147,7 +114,7 @@ impl UseItemVirtual {
                             } else {
                                 // vec![item_index, target_index] を input_move_number に変換を試みる
                                 let input_vec = input_convert.get_mut_input_vec();
-                                if input_vec[1] == item_index {
+                                if input_vec[0] == 1 && input_vec[1] == item_index {
                                     let target_index = input_vec[2];
                                     let result_number = input_convert.get_mut_result_number();
                                     *result_number += target_index;
@@ -163,22 +130,44 @@ impl UseItemVirtual {
                 }
             }
         }
+        if has_can_use_item {
+            if count_mode {
+                move_count += 1;
+            } else {
+                if input_convert.is_none() {
+                    if input_move_number == 0 {
+                        // 何もしない
+                    }
+                } else {
+                    let input_convert = input_convert.as_mut().unwrap();
+                    // input_move_number を vec![use_flag, item_index, amount] に変換を試みる
+                    if input_convert.is_number_to_vec() {
+                        let input_move_number = input_convert.get_mut_input_number();
+                        if *input_move_number == 0 {
+                            input_convert.set_result_vec(vec![0, 0, 0]);
+                            input_convert.set_is_success(true);
+                            return 0;
+                        }
+                    } else {
+                        // vec![item_index, amount] を input_move_number に変換を試みる
+                        let input_vec = input_convert.get_mut_input_vec();
+                        if input_vec[0] == 0 {
+                            input_convert.set_is_success(true);
+                            return move_count + 1;
+                        }
+                    }
+                }
+            }
+        }
         if let Some(item_index) = to_use_item_index {
             let to_use_item_inner =
                 &mut status_list[status_index].get_mut_item_inners()[item_index];
             to_use_item_inner.set_used();
-            println!(
-                "player{} use item {:?} to {}",
-                status_index, to_use_item_inner, input_move_number
-            );
             to_use_item_inner.clone().input_item_move_number(
                 input_move_number,
                 status_index,
                 status_list,
             );
-            println!("status list updated\n {:#?}", status_list);
-        } else {
-            println!("item use skipped");
         }
         move_count
     }
@@ -243,27 +232,19 @@ impl Virtual for UseItemVirtual {
         _initiative_inner: &mut InitiativeInner,
         status_list: &mut Vec<BattleStatusInner>,
     ) -> bool {
-        console_log!("use_item virtual vec input start 1: {:?}", vec_input);
-        let phase_end = initiative_position == self.last_initiative_position;
+        let phase_is_end = initiative_position == self.last_initiative_position;
         let use_flag = vec_input[0];
         if use_flag == 0 {
-            return phase_end;
+            return phase_is_end;
         }
-        console_log!("use_item virtual vec input start 2");
         let item_index = vec_input[1];
         let target_index = vec_input[2];
         let to_use_item_inner = &mut status_list[status_index].get_mut_item_inners()[item_index];
-        console_log!("use_item virtual vec input start 3");
         to_use_item_inner.set_used();
-        println!(
-            "player{} use item {:?} to {}",
-            status_index, to_use_item_inner, target_index
-        );
         to_use_item_inner
             .clone()
             .input_item_move_number(target_index, status_index, status_list);
-        println!("status list updated\n {:#?}", status_list);
 
-        phase_end
+        phase_is_end
     }
 }

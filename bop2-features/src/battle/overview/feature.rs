@@ -2,10 +2,11 @@ use crate::battle::overview::drawable_data::BattleOverviewDrawableData;
 use crate::overall::bop2_commands::BoP2Commands;
 use my_feature_core::Order;
 use my_feature_core::common_phase::CommonPhase;
-use my_feature_core::feature::feature_command::FeatureCommand;
+use my_feature_core::feature::feature_command::{CommandArg, FeatureCommand};
 use my_feature_core::feature::{Feature, FeatureId, FeatureInput, FeatureSignature};
 use my_feature_core::feature_common::FeatureCommon;
 use my_feature_core::feature_error::FeatureError;
+use my_feature_wasm_tools::element_command_data::DialogResponseCommandData;
 use my_feature_wasm_tools::element_feature_commands::ElementFeatureCommands;
 
 pub struct BattleOverviewFeature {
@@ -53,11 +54,21 @@ impl Feature for BattleOverviewFeature {
 
         if str_value == "a" {
             self.common
-                .add_send_command(ElementFeatureCommands::create_command_open_window(
-                    self.battle_menu_feature_id,
+                .add_send_command(ElementFeatureCommands::create_command_init_dialog(
+                    0,
+                    &self.get_feature_id(),
+                    true,
+                    true,
+                    vec![
+                        "CPU対戦を開始します。".to_owned(),
+                        "乱数を変更しますか？".to_owned(),
+                    ],
+                    vec!["はい".to_owned(), "いいえ".to_owned()],
+                    vec![
+                        CommandArg::String("y".to_owned()),
+                        CommandArg::String("n".to_owned()),
+                    ],
                 ));
-            self.common
-                .add_send_command(BoP2Commands::create_command_battle_init())
         }
         Ok(())
     }
@@ -71,6 +82,24 @@ impl Feature for BattleOverviewFeature {
     }
 
     fn receive_command(&mut self, feature_command: &FeatureCommand) -> Result<bool, FeatureError> {
-        Ok(false)
+        if ElementFeatureCommands::command_is_response_from_dialog(feature_command) {
+            let data = feature_command
+                .get_command_data()
+                .downcast_ref::<DialogResponseCommandData>()
+                .ok_or_else(|| {
+                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
+                })?;
+            if let CommandArg::String(s) = data.get_command_arg() {
+                self.common
+                    .add_send_command(ElementFeatureCommands::create_command_open_window(
+                        self.battle_menu_feature_id,
+                    ));
+                self.common
+                    .add_send_command(BoP2Commands::create_command_battle_init(s == "n", 2))
+            }
+            Ok(true)
+        } else {
+            Ok(false)
+        }
     }
 }

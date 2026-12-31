@@ -1,8 +1,7 @@
 use crate::battle::menu::drawable_data::BattleMenuDrawableData;
 use crate::battle::moderator::feature::ModeratorFeature;
 use crate::battle::status::battle_status_common::BattleStatusCommon;
-use crate::battle::status::battle_status_inner::BattleStatusInner;
-use crate::overall::bop2_command_data::{RequestBattleInputCommandData, StatusInnerCommandData};
+use crate::overall::bop2_command_data::RequestBattleInputCommandData;
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;
 use my_feature_core::drawer::drawable_data::{DrawableData, DrawableSignature};
@@ -10,7 +9,6 @@ use my_feature_core::feature::feature_command::{CommandArg, FeatureCommand};
 use my_feature_core::feature::{Feature, FeatureId};
 use my_feature_core::feature_common::FeatureCommon;
 use my_feature_core::feature_error::FeatureError;
-use my_feature_tools::common_feature_commands::CommonFeatureCommands;
 use my_feature_wasm_tools::element_command_data::DialogResponseCommandData;
 use my_feature_wasm_tools::element_feature_commands::ElementFeatureCommands;
 use my_feature_wasm_tools::window_common::cursor_common::CursorCommon;
@@ -221,10 +219,6 @@ impl WindowFeatureInner for BattleMenuWindowImpl {
                     vec![],
                 )),
             3 => {
-                self.common
-                    .add_send_command(CommonFeatureCommands::create_command_change_scene(
-                        "TitleScene",
-                    ));
                 self.phase = WindowCommonPhase::Closing;
             }
             _ => {}

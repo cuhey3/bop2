@@ -8,6 +8,7 @@ use my_feature_core::feature_error::FeatureError;
 pub struct BattleStatusCommon {
     status_feature_ids: Vec<FeatureId>,
     status_inner_list: Vec<BattleStatusInner>,
+    index_is_cpu_player: Vec<bool>,
     is_ready: bool,
 }
 
@@ -16,6 +17,7 @@ impl BattleStatusCommon {
         BattleStatusCommon {
             status_feature_ids: vec![],
             status_inner_list: vec![],
+            index_is_cpu_player: vec![],
             is_ready: false,
         }
     }
@@ -99,6 +101,7 @@ impl BattleStatusCommon {
                 })?;
             self.status_feature_ids = data.get_status_ids().clone();
             self.status_inner_list = data.get_status_inner_list().clone();
+            self.index_is_cpu_player = data.get_index_is_cpu_player().clone();
             self.is_ready = true;
             Ok(true)
         } else {

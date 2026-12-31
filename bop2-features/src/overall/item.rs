@@ -19,6 +19,7 @@ pub enum StatusKind {
     Def,
     MaxHp,
 }
+
 #[derive(Debug, Clone)]
 pub struct Effect {
     effect_type: EffectType,
@@ -195,7 +196,8 @@ impl Item {
     pub fn get_target_type(&self) -> &TargetType {
         &self.target_type
     }
-    pub fn get_items_4_for_dev() -> Vec<Item> {
+
+    pub fn get_items_3_for_dev() -> Vec<Item> {
         vec![
             Item {
                 label: "ロングソード".to_string(),
@@ -227,17 +229,21 @@ impl Item {
                 description2: "".to_string(),
                 target_type: TargetType::Nothing,
             },
-            Item {
-                label: "マジックボルト".to_string(),
-                signature: "magicBolt".to_string(),
-                effects: vec![Effect {
-                    effect_type: EffectType::Damage(15),
-                }],
-                description1: "一人に15ダメージ".to_string(),
-                description2: "".to_string(),
-                target_type: TargetType::LivingEnemy,
-            },
         ]
+    }
+    pub fn get_items_4_for_dev() -> Vec<Item> {
+        let mut items = Self::get_items_3_for_dev();
+        items.push(Item {
+            label: "マジックボルト".to_string(),
+            signature: "magicBolt".to_string(),
+            effects: vec![Effect {
+                effect_type: EffectType::Damage(15),
+            }],
+            description1: "一人に15ダメージ".to_string(),
+            description2: "".to_string(),
+            target_type: TargetType::LivingEnemy,
+        });
+        items
     }
     pub fn get_items_6_for_dev() -> Vec<Item> {
         let mut items = Self::get_items_4_for_dev();
@@ -263,6 +269,31 @@ impl Item {
                 },
             ],
             description1: "自身のMaxHP+10,HP+10".to_string(),
+            description2: "".to_string(),
+            target_type: TargetType::Nothing,
+        });
+        items
+    }
+
+    pub fn get_items_8_for_dev() -> Vec<Item> {
+        let mut items = Self::get_items_6_for_dev();
+        items.push(Item {
+            label: "ダガー".to_string(),
+            signature: "dagger".to_string(),
+            effects: vec![Effect {
+                effect_type: EffectType::StatusUp(StatusKind::Atk, 5),
+            }],
+            description1: "自身のATK+5".to_string(),
+            description2: "".to_string(),
+            target_type: TargetType::Nothing,
+        });
+        items.push(Item {
+            label: "チェインメイル".to_string(),
+            signature: "chainMail".to_string(),
+            effects: vec![Effect {
+                effect_type: EffectType::StatusUp(StatusKind::Def, 10),
+            }],
+            description1: "自身のDEF+10".to_string(),
             description2: "".to_string(),
             target_type: TargetType::Nothing,
         });

@@ -3,6 +3,7 @@ use crate::battle::auction::drawer::AuctionWindowDrawer;
 use crate::battle::auction::window_impl::AuctionWindowImpl;
 use crate::battle::drawers::svg_header::SvgHeaderDrawer;
 use crate::battle::features::battle_init::BattleInitFeature;
+use crate::battle::features::cpu::CpuFeature;
 use crate::battle::menu::drawable_data::BattleMenuDrawableData;
 use crate::battle::menu::drawer::BattleMenuDrawer;
 use crate::battle::menu::window_impl::BattleMenuWindowImpl;
@@ -59,6 +60,7 @@ pub struct BoP2 {
     feature_management_feature: FeatureManagementFeature,
     current_animation_drawer: Option<Box<dyn AnimationDrawer>>,
     setting_manager: BoP2SettingManager,
+    rng: SmallRng,
 }
 
 #[wasm_bindgen]
@@ -66,8 +68,10 @@ impl BoP2 {
     #[wasm_bindgen(constructor)]
     pub fn new(seed: u64, raw_setting_yaml: String) -> Result<BoP2, JsValue> {
         let mut rng = SmallRng::seed_from_u64(seed);
+        let fmf_seed = rng.next_u64();
         let feature_id = rng.next_u64();
-        let feature_management_feature = FeatureManagementFeature::new(feature_id, rng);
+        let feature_management_feature =
+            FeatureManagementFeature::new(feature_id, SmallRng::seed_from_u64(fmf_seed));
         let setting_manager =
             BoP2SettingManager::new_from_yaml(raw_setting_yaml).map_err(js_value_from_error)?;
         console_log!(
@@ -80,10 +84,12 @@ impl BoP2 {
             feature_management_feature,
             current_animation_drawer: None,
             setting_manager,
+            rng,
         })
     }
 
     pub fn setup(&mut self) -> Result<(), JsValue> {
+        let battle_init_seed = self.rng.next_u64();
         let fmf = &mut self.feature_management_feature;
         let fmf_id = fmf.get_feature_id();
         let mut id = || fmf.create_new_feature_id();
@@ -116,7 +122,8 @@ impl BoP2 {
                 field_feature_id,
             )),
             Box::new(BattleOverviewFeature::new(id(), battle_menu_feature_id)),
-            Box::new(BattleInitFeature::new(id(), fmf_id)),
+            Box::new(CpuFeature::new(id())),
+            Box::new(BattleInitFeature::new(id(), fmf_id, battle_init_seed)),
             Box::new(NotifyFeature::new(id())),
             BattleMenuWindowImpl::create_feature(
                 battle_menu_feature_id,
@@ -188,6 +195,7 @@ impl BoP2 {
                 )?)
             } else if SceneManagementDrawableData::get_drawable_signature() == signature_str {
                 Box::new(SceneManagementDrawer::new(
+                    "#svg-root",
                     self.setting_manager
                         .get_settings()
                         .get_scene_management_feature_setting()

@@ -6,7 +6,6 @@ use crate::battle::virtuality::initiative_inner::InitiativeInner;
 use crate::battle::virtuality::turn_end_virtual::TurnEndVirtual;
 use crate::battle::virtuality::{InputConvert, Virtual};
 use crate::overall::item::Item;
-use wasm_bindgen_test::console_log;
 
 #[derive(Clone)]
 pub struct ModeratorVirtual {
@@ -58,12 +57,6 @@ impl ModeratorVirtual {
                 // 合法手 0 状態で Winner がいることは想定していない
                 self.virtual_input_wrapper(0, status_list);
             } else {
-                console_log!(
-                    "current initiative: {:?} of {}(status_index: {})",
-                    self.initiative_inner.get_player_index_ordered(),
-                    self.initiative_position,
-                    status_index
-                );
                 return (number, status_index);
             }
         }
@@ -160,7 +153,7 @@ impl ModeratorVirtual {
         move_number: usize,
         status_list: &mut Vec<BattleStatusInner>,
     ) -> (bool, usize) {
-        let phase_end = self.virtual_input_specific(
+        let phase_is_end = self.virtual_input_specific(
             move_number,
             self.initiative_position,
             self.initiative_inner
@@ -171,7 +164,7 @@ impl ModeratorVirtual {
         if let Some(winner_player_index) = winner_player_index {
             return (true, winner_player_index);
         }
-        if phase_end {
+        if phase_is_end {
             self.phase_end_logic(status_list);
         } else {
             self.phase_continue_logic();
@@ -184,8 +177,7 @@ impl ModeratorVirtual {
         vec_input: Vec<usize>,
         status_list: &mut Vec<BattleStatusInner>,
     ) -> (bool, usize) {
-        console_log!("moderator virtual vec input wrapper");
-        let phase_end = self.virtual_vec_input_specific(
+        let phase_is_end = self.virtual_vec_input_specific(
             vec_input,
             self.initiative_position,
             self.initiative_inner
@@ -196,7 +188,7 @@ impl ModeratorVirtual {
         if let Some(winner_player_index) = winner_player_index {
             return (true, winner_player_index);
         }
-        if phase_end {
+        if phase_is_end {
             self.phase_end_logic(status_list);
         } else {
             self.phase_continue_logic();
@@ -214,6 +206,10 @@ impl ModeratorVirtual {
 
     pub fn get_initiative_position(&self) -> usize {
         self.initiative_position
+    }
+
+    pub fn get_initiative_inner(&self) -> &Vec<usize> {
+        self.initiative_inner.get_player_index_ordered()
     }
 
     pub fn phase_end_logic(&mut self, status_list: &mut Vec<BattleStatusInner>) {
@@ -269,13 +265,13 @@ impl ModeratorVirtual {
 
     pub fn get_winner_by_hp(&mut self, status_list: &mut Vec<BattleStatusInner>) -> Option<usize> {
         let mut winner_player_index = None;
-        for player_index in self.initiative_inner.get_player_index_ordered().iter() {
-            if !status_list[*player_index].is_lose() {
+        for (status_index, status) in status_list.iter().enumerate() {
+            if !status.is_lose() {
                 if winner_player_index.is_some() {
                     winner_player_index = None;
                     break;
                 }
-                winner_player_index = Some(*player_index);
+                winner_player_index = Some(status_index);
             }
         }
         winner_player_index
