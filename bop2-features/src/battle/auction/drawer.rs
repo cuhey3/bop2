@@ -33,7 +33,7 @@ impl AuctionWindowDrawer {
             .fill("gray")?
             .x(150)?
             .y(200)?
-            .width(700)?
+            .width(700.0)?
             .height(400)?
             .build();
 
@@ -49,7 +49,7 @@ impl AuctionWindowDrawer {
                 .fill("green")?
                 .x(offset_x + diff_x * i)?
                 .y(290)?
-                .width(100)?
+                .width(100.0)?
                 .height(100)?
                 .build();
 

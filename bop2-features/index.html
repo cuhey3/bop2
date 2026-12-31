@@ -61,7 +61,7 @@
         if (bop2.set_external_order(elementManager)) {
             // has animation
             function animation() {
-                if (!bop2.draw_animation(BigInt(new Date().getTime()))) {
+                if (!bop2.draw_animation(BigInt(new Date().getTime()), elementManager)) {
                     window.requestAnimationFrame(animation);
                 } else {
                     setExternalOrder();

@@ -1,6 +1,11 @@
 use crate::battle::moderator::feature::ModeratorFeature;
+use crate::battle::status::animation::{
+    AdjustHpBarAnimationData, BattleStatusAnimatableKeys, BattleStatusAnimation,
+    BlinkOnDamageAnimationData,
+};
 use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::battle::status::drawable_data::BattleStatusDrawableData;
+use crate::battle::status::drawer::BattleStatusDrawer;
 use crate::battle::virtuality::item_inner::TargetType;
 use crate::overall::bop2_command_data::{
     ConsumeItemCommandData, EffectsCommandData, RequestBattleInputCommandData, SendItemCommandData,
@@ -8,9 +13,10 @@ use crate::overall::bop2_command_data::{
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;
 use crate::overall::bop2_inquiry_data::{ItemsInquiryData, UseItemInquiryData};
-use crate::overall::item::Item;
+use crate::overall::item::{EffectType, Item};
 use my_feature_core::Order;
 use my_feature_core::common_phase::CommonPhase;
+use my_feature_core::element_animation::ElementAnimation;
 use my_feature_core::feature::feature_command::FeatureCommand;
 use my_feature_core::feature::inquiry::Inquiry;
 use my_feature_core::feature::{Feature, FeatureId, FeatureInput, FeatureSignature};
@@ -121,6 +127,31 @@ impl Feature for BattleStatusFeature {
                 })?;
             let effects = data.get_effects();
             for effect in effects {
+                match effect.get_effect_type() {
+                    EffectType::Damage(amount) => {
+                        let from_hp = self.battle_status_inner.get_hp();
+                        let to_hp = if amount > &from_hp {
+                            0
+                        } else {
+                            from_hp - amount
+                        };
+                        self.common
+                            .add_to_return_orders(vec![Order::ElementAnimations(vec![
+                                BattleStatusAnimation::create_animation_adjust_hp_bar(
+                                    self.get_feature_id(),
+                                    200,
+                                    from_hp,
+                                    to_hp,
+                                ),
+                                BattleStatusAnimation::create_animation_blink_on_damage(
+                                    self.get_feature_id(),
+                                    0,
+                                ),
+                            ])])
+                    }
+                    EffectType::Heal(amount) => {}
+                    _ => {}
+                }
                 effect.effect_to_status_inner(&mut self.battle_status_inner);
             }
             console_log!(

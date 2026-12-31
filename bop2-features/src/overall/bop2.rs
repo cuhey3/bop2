@@ -18,6 +18,7 @@ use crate::battle::use_item::window_impl::UseItemWindowImpl;
 use crate::overall::setting_manager::BoP2SettingManager;
 use my_feature_core::Order;
 use my_feature_core::drawer::drawable_data::{DrawableData, DrawableSignature};
+use my_feature_core::element_animation::ElementAnimation;
 use my_feature_core::feature::{Feature, FeatureId, FeatureInput};
 use my_feature_core::feature_error::FeatureError;
 use my_feature_tools::features::feature_management::FeatureManagementFeature;
@@ -276,6 +277,27 @@ impl BoP2 {
         Ok(())
     }
 
+    fn add_animation(
+        &mut self,
+        element_animation: ElementAnimation,
+        element_manager: &mut ElementManager,
+    ) -> Result<(), JsValue> {
+        let feature_id = element_animation.get_feature_id();
+        if let Some(drawer) = element_manager
+            .get_mut_drawer_manager()
+            .get_mut_drawer(feature_id)
+        {
+            drawer.add_animation(element_animation)?;
+        } else {
+            return Err(js_value_from_error(FeatureError::new(
+                module_path!(),
+                line!(),
+                format!("drawer not found, feature_id: {}", feature_id),
+            )));
+        };
+        Ok(())
+    }
+
     pub fn set_external_order(
         &mut self,
         element_manager: &mut ElementManager,
@@ -317,6 +339,12 @@ impl BoP2 {
                                 .remove_drawer(feature_id)?;
                         }
                     }
+                    Order::ElementAnimations(mut animations) => {
+                        while let Some(animation) = animations.pop() {
+                            self.add_animation(animation, element_manager)?;
+                        }
+                        return Ok(true);
+                    }
                     _ => {}
                 }
             }
@@ -336,11 +364,18 @@ impl BoP2 {
         Ok(())
     }
 
-    pub fn draw_animation(&mut self, timestamp: u64) -> Result<bool, JsValue> {
+    pub fn draw_animation(
+        &mut self,
+        timestamp: u64,
+        element_manager: &mut ElementManager,
+    ) -> Result<bool, JsValue> {
         let Some(animation_drawer) = self.current_animation_drawer.as_mut() else {
             return Ok(false);
         };
         animation_drawer.draw(timestamp)?;
-        Ok(animation_drawer.is_done())
+        let has_any_animation = element_manager
+            .get_mut_drawer_manager()
+            .draw_all_animations(timestamp)?;
+        Ok(animation_drawer.is_done() && !has_any_animation)
     }
 }

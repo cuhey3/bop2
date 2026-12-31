@@ -38,6 +38,10 @@ impl Effect {
         }
     }
 
+    pub fn get_effect_type(&self) -> &EffectType {
+        &self.effect_type
+    }
+
     pub fn effect(
         &self,
         player_index: usize,

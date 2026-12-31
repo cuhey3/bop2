@@ -31,7 +31,7 @@ impl BattleMenuDrawer {
             .fill("gray")?
             .x(650)?
             .y(650)?
-            .width(350)?
+            .width(350.0)?
             .height(150)?
             .parent(menu_top_element_g.raw_ref())?
             .build();
