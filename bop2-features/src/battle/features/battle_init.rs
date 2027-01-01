@@ -139,11 +139,8 @@ impl BattleInitFeature {
                 .iter()
                 .enumerate()
                 .for_each(|(i, feature_id)| {
-                    registering_battle_status_features.push(BattleStatusFeature::new(
-                        *feature_id,
-                        i == 0,
-                        i,
-                    ))
+                    registering_battle_status_features
+                        .push(BattleStatusFeature::new(*feature_id, i == 0))
                 });
             self.registering_feature_ids.clear();
             self.registering_battle_status_features = registering_battle_status_features;
@@ -229,12 +226,7 @@ impl Feature for BattleInitFeature {
 
     fn receive_command(&mut self, feature_command: &FeatureCommand) -> Result<bool, FeatureError> {
         if BoP2Commands::command_is_battle_init(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<BattleInitCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<BattleInitCommandData>()?;
             if data.get_same_seed() && self.moderator_arg.is_some() {
                 let seed = self.moderator_arg.as_ref().unwrap().get_seed();
                 self.moderator_arg = Some(ModeratorArg::new(
@@ -260,7 +252,7 @@ impl Feature for BattleInitFeature {
     fn receive_inquiry(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if CommonInquiries::inquiry_is_create_feature_id(inquiry) {
             console_log!("created feature id");
-            let data = inquiry.get_mut_inquiry_data2::<CreateFeatureIdInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<CreateFeatureIdInquiryData>()?;
             let feature_id = data.get_feature_id();
             self.registering_feature_ids.push(feature_id);
             // TODO

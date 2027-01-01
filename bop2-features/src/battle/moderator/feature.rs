@@ -2,7 +2,6 @@ use crate::battle::features::battle_init::ModeratorArg;
 use crate::battle::moderator::virtuality::ModeratorVirtual;
 use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::status::battle_status_inner::BattleStatusInner;
-use crate::battle::virtuality::item_inner::ItemInner;
 use crate::battle::virtuality::{InputConvert, Virtual};
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;
@@ -15,8 +14,8 @@ use my_feature_core::feature::{Feature, FeatureId, FeatureInput, FeatureSignatur
 use my_feature_core::feature_common::FeatureCommon;
 use my_feature_core::feature_error::FeatureError;
 use my_feature_wasm_tools::element_feature_commands::ElementFeatureCommands;
-use rand::prelude::{SliceRandom, SmallRng};
-use rand::{Rng, SeedableRng};
+use rand::SeedableRng;
+use rand::prelude::SmallRng;
 use wasm_bindgen_test::console_log;
 
 enum ModeratorPhase {
@@ -36,6 +35,9 @@ pub struct ModeratorFeature {
     index_is_cpu_player: Vec<bool>,
     items: Vec<Item>,
     rng: SmallRng,
+    notified_turn_number: usize,
+    notified_initiative: Vec<usize>,
+    notified_phase_str: String,
 }
 
 impl ModeratorFeature {
@@ -70,6 +72,9 @@ impl ModeratorFeature {
             status_inner_list,
             index_is_cpu_player,
             rng: SmallRng::seed_from_u64(seed),
+            notified_turn_number: 0,
+            notified_initiative: vec![],
+            notified_phase_str: "".to_owned(),
         })
     }
 
@@ -83,7 +88,68 @@ impl ModeratorFeature {
             .get_legal_move_number_wrapper(&mut self.status_inner_list);
         status_index
     }
+
+    pub fn notify_phase_str(&mut self) {
+        let phase_str = self.moderator_virtual.get_phase_str();
+        if phase_str != self.notified_phase_str {
+            self.notify_and_update_notified("phase_str");
+        }
+    }
+
+    pub fn notify_turn_number(&mut self) {
+        // TODO
+        // pop() する関係で phase_str を先に送信している
+        self.notify_phase_str();
+        let current_turn_number = self.moderator_virtual.get_turn_number();
+        if current_turn_number != self.notified_turn_number {
+            self.notify_and_update_notified("turn_number");
+        }
+    }
+
+    pub fn notify_initiative(&mut self) {
+        let current_initiative = self.moderator_virtual.get_initiative_inner();
+        if current_initiative != &self.notified_initiative {
+            self.notify_and_update_notified("initiative")
+        }
+    }
+
+    pub fn notify_and_update_notified(&mut self, notify_kind: &str) {
+        let current_initiative = self.moderator_virtual.get_initiative_inner();
+        let current_turn_number = self.moderator_virtual.get_turn_number();
+        let phase_str = self.moderator_virtual.get_phase_str();
+        match notify_kind {
+            "turn_number" => {
+                self.common
+                    .add_send_command(BoP2Commands::create_command_notify_turn_number(
+                        current_turn_number,
+                        current_initiative.clone(),
+                        phase_str.to_owned(),
+                    ));
+                self.notified_turn_number = current_turn_number;
+            }
+            "initiative" => {
+                self.common
+                    .add_send_command(BoP2Commands::create_command_notify_initiative(
+                        current_turn_number,
+                        current_initiative.clone(),
+                        phase_str.to_owned(),
+                    ));
+                self.notified_initiative = current_initiative.clone();
+            }
+            "phase_str" => {
+                self.common
+                    .add_send_command(BoP2Commands::create_command_notify_phase(
+                        current_turn_number,
+                        current_initiative.clone(),
+                        phase_str.to_owned(),
+                    ));
+                self.notified_phase_str = phase_str;
+            }
+            _ => {}
+        }
+    }
 }
+
 impl Feature for ModeratorFeature {
     fn get_orders(&mut self) -> Result<(Vec<Order>, bool), FeatureError> {
         if let Some(send_task) = self.common.consume_send_task() {
@@ -105,30 +171,11 @@ impl Feature for ModeratorFeature {
                 ))
             }
             ModeratorPhase::Moderate => {
-                console_log!(
-                    "virtual hp list: {:?}",
-                    self.status_inner_list
-                        .iter()
-                        .map(|inner| inner.get_hp())
-                        .collect::<Vec<_>>()
-                );
-                console_log!(
-                    "virtual atk list: {:?}",
-                    self.status_inner_list
-                        .iter()
-                        .map(|inner| inner.get_atk())
-                        .collect::<Vec<_>>()
-                );
-                console_log!(
-                    "virtual def list: {:?}",
-                    self.status_inner_list
-                        .iter()
-                        .map(|inner| inner.get_def())
-                        .collect::<Vec<_>>()
-                );
                 let (move_number, status_index) = self
                     .moderator_virtual
                     .get_legal_move_number_wrapper(&mut self.status_inner_list);
+
+                self.notify_turn_number();
 
                 if self.index_is_cpu_player[status_index] {
                     let (_, _, _, mut moves) = dig_one(
@@ -201,7 +248,7 @@ impl Feature for ModeratorFeature {
 
     fn receive_inquiry(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_bid_to_moderator(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<BidInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<BidInquiryData>()?;
             let bid = data.get_mut_bid();
             bid.set_player_index(self.get_current_input_status_index());
             self.phase = ModeratorPhase::WaitUpdate;
@@ -212,7 +259,7 @@ impl Feature for ModeratorFeature {
                     bid,
                 ))
         } else if BoP2Inquiries::inquiry_is_bid_to_auction(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<BidInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<BidInquiryData>()?;
             if data.is_valid() {
                 console_log!("data is valid");
                 let bid = data.get_bid();
@@ -261,6 +308,7 @@ impl Feature for ModeratorFeature {
                             vec![],
                         ),
                     );
+                    self.notify_initiative();
                 } else if self.index_is_cpu_player[status_index] {
                     let message = format!(
                         "CPUが {} に {} Goldで入札",
@@ -285,7 +333,7 @@ impl Feature for ModeratorFeature {
                 panic!()
             }
         } else if BoP2Inquiries::inquiry_is_use_item_to_moderator(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<UseItemInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<UseItemInquiryData>()?;
             console_log!(
                 "inquiry is use_item_to_moderator from {} {:?}",
                 data.get_input_feature_id(),
@@ -299,7 +347,7 @@ impl Feature for ModeratorFeature {
                     data.get_vec_input().clone(),
                 ));
         } else if BoP2Inquiries::inquiry_is_use_item_to_feature(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<UseItemInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<UseItemInquiryData>()?;
             console_log!("use item inquiry is valid: {:?}", data.is_valid());
             if data.is_valid() {
                 self.moderator_virtual
@@ -318,7 +366,7 @@ impl Feature for ModeratorFeature {
             let damage_text1;
             let damage_text2;
 
-            let data = inquiry.get_mut_inquiry_data2::<AttackInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<AttackInquiryData>()?;
             let input_feature_id = data.get_input_feature_id();
             let vec_input = data.get_vec_input().clone();
             console_log!("input_feature_id: {}", input_feature_id);

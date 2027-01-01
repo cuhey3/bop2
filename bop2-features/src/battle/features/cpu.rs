@@ -9,7 +9,6 @@ use my_feature_core::feature::inquiry::Inquiry;
 use my_feature_core::feature::{Feature, FeatureId, FeatureInput, FeatureSignature};
 use my_feature_core::feature_common::FeatureCommon;
 use my_feature_core::feature_error::FeatureError;
-use my_feature_wasm_tools::element_feature_commands::ElementFeatureCommands;
 
 pub struct CpuFeature {
     common: FeatureCommon,
@@ -40,14 +39,14 @@ impl Feature for CpuFeature {
         unreachable!()
     }
 
-    fn get_feature_id(&self) -> FeatureId {
-        self.common.get_feature_id()
-    }
-
     fn set_feature_id(&mut self, signature: &'static str, feature_id: FeatureId) {
         if signature == ModeratorFeature::get_signature_static() {
             self.current_moderator_feature_id = Some(feature_id);
         }
+    }
+
+    fn get_feature_id(&self) -> FeatureId {
+        self.common.get_feature_id()
     }
 
     fn get_feature_signature(&self) -> Result<FeatureSignature, FeatureError> {
@@ -56,12 +55,7 @@ impl Feature for CpuFeature {
 
     fn receive_command(&mut self, feature_command: &FeatureCommand) -> Result<bool, FeatureError> {
         if BoP2Commands::command_is_detour_cpu_vec_input(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<CpuVecInputCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<CpuVecInputCommandData>()?;
             let vec_input = data.get_vec_input();
             match data.get_phase_string() {
                 "Auction" => {

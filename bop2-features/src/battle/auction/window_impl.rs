@@ -226,34 +226,19 @@ impl WindowFeatureInner for AuctionWindowImpl {
         {
             return Ok(true);
         } else if ElementFeatureCommands::command_is_open_window_with_feature_id(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<FeatureIdCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<FeatureIdCommandData>()?;
             self.request_input_feature_id = Some(data.get_feature_id());
             if !self.auction_is_finished {
                 self.phase = WindowCommonPhase::Opening;
             }
             return Ok(true);
         } else if ElementFeatureCommands::command_is_open_window_with_messages(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<MessagesCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<MessagesCommandData>()?;
             self.to_show_messages = Some(data.get_messages().clone());
             self.phase = WindowCommonPhase::Opening;
             return Ok(true);
         } else if ElementFeatureCommands::command_is_response_from_dialog(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<DialogResponseCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<DialogResponseCommandData>()?;
             let CommandArg::String(input) = data.get_command_arg() else {
                 return Err(FeatureError::new(
                     module_path!(),
@@ -276,12 +261,7 @@ impl WindowFeatureInner for AuctionWindowImpl {
                     ))
             }
         } else if BoP2Commands::command_is_notify_current_auction_items(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<CurrentAuctionItemsCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<CurrentAuctionItemsCommandData>()?;
             self.current_auction_items = data.get_items().clone();
             self.current_listing_indexes = data.get_listing_indexes().clone();
             self.current_valid_bids = data.get_current_valid_bids().clone();
@@ -303,14 +283,14 @@ impl WindowFeatureInner for AuctionWindowImpl {
     }
     fn on_receive_inquiry_logic(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_current_auction_items(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<CurrentAuctionItemsInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<CurrentAuctionItemsInquiryData>()?;
             self.current_auction_items = data.get_items().clone();
             self.current_listing_indexes = data.get_listing_indexes().clone();
             self.current_valid_bids = data.get_current_valid_bids().clone();
         } else if BoP2Inquiries::inquiry_is_bid_to_moderator(inquiry) {
             // TODO
             // Inquiry の回答を受信しているが何もしていない
-            let data = inquiry.get_mut_inquiry_data2::<BidInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<BidInquiryData>()?;
         }
         Ok(())
     }

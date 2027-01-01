@@ -201,6 +201,34 @@ impl CpuVecInputCommandData {
     }
 }
 
+pub struct TurnInfoCommandData {
+    turn_number: usize,
+    initiative: Vec<usize>,
+    phase_str: String,
+}
+
+impl TurnInfoCommandData {
+    pub fn new_boxed(turn_number: usize, initiative: Vec<usize>, phase_str: String) -> Box<Self> {
+        Box::new(TurnInfoCommandData {
+            turn_number,
+            initiative,
+            phase_str,
+        })
+    }
+
+    pub fn get_turn_number(&self) -> usize {
+        self.turn_number
+    }
+
+    pub fn get_initiative(&self) -> &Vec<usize> {
+        &self.initiative
+    }
+
+    pub fn get_phase_str(&self) -> &str {
+        &self.phase_str
+    }
+}
+
 impl CommandData for RequestBattleInputCommandData {
     fn as_any(&self) -> &dyn Any {
         self
@@ -244,6 +272,12 @@ impl CommandData for BattleInitCommandData {
 }
 
 impl CommandData for CpuVecInputCommandData {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl CommandData for TurnInfoCommandData {
     fn as_any(&self) -> &dyn Any {
         self
     }

@@ -1,4 +1,6 @@
 use crate::battle::overview::drawable_data::BattleOverviewDrawableData;
+use crate::battle::overview::drawer::BattleOverviewAnimation;
+use crate::overall::bop2_command_data::TurnInfoCommandData;
 use crate::overall::bop2_commands::BoP2Commands;
 use my_feature_core::Order;
 use my_feature_core::common_phase::CommonPhase;
@@ -83,12 +85,7 @@ impl Feature for BattleOverviewFeature {
 
     fn receive_command(&mut self, feature_command: &FeatureCommand) -> Result<bool, FeatureError> {
         if ElementFeatureCommands::command_is_response_from_dialog(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<DialogResponseCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<DialogResponseCommandData>()?;
             if let CommandArg::String(s) = data.get_command_arg() {
                 self.common
                     .add_send_command(ElementFeatureCommands::create_command_open_window(
@@ -98,6 +95,17 @@ impl Feature for BattleOverviewFeature {
                     .add_send_command(BoP2Commands::create_command_battle_init(s == "n", 2))
             }
             Ok(true)
+        } else if BoP2Commands::command_is_notify_turn_number(feature_command) {
+            let data = feature_command.get_command_data::<TurnInfoCommandData>()?;
+            self.common
+                .add_to_return_orders(vec![Order::ElementAnimations(vec![
+                    BattleOverviewAnimation::create_animation_show_turn_number(
+                        self.get_feature_id(),
+                        0,
+                        data.get_turn_number(),
+                    ),
+                ])]);
+            return Ok(true);
         } else {
             Ok(false)
         }

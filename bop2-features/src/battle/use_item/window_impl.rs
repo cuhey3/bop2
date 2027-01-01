@@ -1,10 +1,7 @@
 use crate::battle::moderator::feature::ModeratorFeature;
 use crate::battle::status::battle_status_common::BattleStatusCommon;
-use crate::battle::status::battle_status_inner::BattleStatusInner;
 use crate::battle::use_item::drawable_data::UseItemDrawableData;
 use crate::battle::virtuality::item_inner::TargetType;
-use crate::overall::bop2_command_data::StatusInnerCommandData;
-use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;
 use crate::overall::bop2_inquiry_data::ItemsInquiryData;
 use crate::overall::item::Item;
@@ -172,12 +169,7 @@ impl WindowFeatureInner for UseItemWindowImpl {
         feature_command: &FeatureCommand,
     ) -> Result<bool, FeatureError> {
         if ElementFeatureCommands::command_is_open_window_with_feature_id(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<FeatureIdCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<FeatureIdCommandData>()?;
             self.input_request_feature_id = Some(data.get_feature_id());
             self.phase = WindowCommonPhase::DataRequiredOnOpening;
             self.common
@@ -192,12 +184,7 @@ impl WindowFeatureInner for UseItemWindowImpl {
         {
             return Ok(true);
         } else if ElementFeatureCommands::command_is_response_from_dialog(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<DialogResponseCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<DialogResponseCommandData>()?;
             match data.get_dialog_setting_number() {
                 0 => {
                     let CommandArg::String(s) = data.get_command_arg() else {
@@ -245,7 +232,7 @@ impl WindowFeatureInner for UseItemWindowImpl {
 
     fn on_receive_inquiry_logic(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_status_has_items(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<ItemsInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<ItemsInquiryData>()?;
             self.items = data.get_items().clone();
             console_log!("get items len: {}", data.get_items().len());
             self.items_consumed = data.get_items_consumed().clone();

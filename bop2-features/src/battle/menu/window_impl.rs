@@ -84,12 +84,7 @@ impl WindowFeatureInner for BattleMenuWindowImpl {
         {
             return Ok(true);
         } else if BoP2Commands::command_is_menu_start_input(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<RequestBattleInputCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<RequestBattleInputCommandData>()?;
             // Menu が開いていなければ入力を取っておく（Escape で戻れるようにする）
             if !matches!(
                 self.phase,
@@ -160,12 +155,7 @@ impl WindowFeatureInner for BattleMenuWindowImpl {
                 _ => {}
             }
         } else if ElementFeatureCommands::command_is_response_from_dialog(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<DialogResponseCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<DialogResponseCommandData>()?;
             console_log!("dialog from response {:?}", data.get_command_arg());
             let input_vec = match data.get_command_arg() {
                 CommandArg::Bool(false) => vec![0, 0],

@@ -4,12 +4,14 @@ use crate::overall::bop2_commands::BoP2Commands;
 use my_feature_core::feature::FeatureId;
 use my_feature_core::feature::feature_command::FeatureCommand;
 use my_feature_core::feature_error::FeatureError;
+use std::collections::HashMap;
 
 pub struct BattleStatusCommon {
     status_feature_ids: Vec<FeatureId>,
     status_inner_list: Vec<BattleStatusInner>,
     index_is_cpu_player: Vec<bool>,
     is_ready: bool,
+    feature_id_is_cpu_player: HashMap<FeatureId, bool>,
 }
 
 impl BattleStatusCommon {
@@ -19,6 +21,7 @@ impl BattleStatusCommon {
             status_inner_list: vec![],
             index_is_cpu_player: vec![],
             is_ready: false,
+            feature_id_is_cpu_player: Default::default(),
         }
     }
 
@@ -93,15 +96,15 @@ impl BattleStatusCommon {
         feature_command: &FeatureCommand,
     ) -> Result<bool, FeatureError> {
         if BoP2Commands::command_is_notify_status_inner(feature_command) {
-            let data = feature_command
-                .get_command_data()
-                .downcast_ref::<StatusInnerCommandData>()
-                .ok_or_else(|| {
-                    FeatureError::new(module_path!(), line!(), "downcast failed".to_owned())
-                })?;
+            let data = feature_command.get_command_data::<StatusInnerCommandData>()?;
             self.status_feature_ids = data.get_status_ids().clone();
             self.status_inner_list = data.get_status_inner_list().clone();
             self.index_is_cpu_player = data.get_index_is_cpu_player().clone();
+            for i in 0..self.status_feature_ids.len() {
+                let feature_id = self.status_feature_ids[i];
+                let is_cpu = self.index_is_cpu_player[i];
+                self.feature_id_is_cpu_player.insert(feature_id, is_cpu);
+            }
             self.is_ready = true;
             Ok(true)
         } else {
@@ -182,5 +185,18 @@ impl BattleStatusCommon {
         } else {
             Ok(())
         }
+    }
+
+    pub fn is_cpu_player(&self, feature_id: FeatureId) -> Result<bool, FeatureError> {
+        self.feature_id_is_cpu_player
+            .get(&feature_id)
+            .map(|b| *b)
+            .ok_or_else(|| {
+                FeatureError::new(
+                    module_path!(),
+                    line!(),
+                    format!("BattleStatusCommon: feature_id {} not found", feature_id),
+                )
+            })
     }
 }

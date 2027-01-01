@@ -182,7 +182,7 @@ impl Feature for AuctionFeature {
 
     fn receive_inquiry(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_current_auction_items(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<CurrentAuctionItemsInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<CurrentAuctionItemsInquiryData>()?;
             data.set_items(self.current_auction_items.clone());
             data.set_listing_indexes(
                 self.auction_common
@@ -191,7 +191,7 @@ impl Feature for AuctionFeature {
             );
             data.set_current_valid_bids(self.current_valid_bids.clone());
         } else if BoP2Inquiries::inquiry_is_bid_to_auction(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<BidInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<BidInquiryData>()?;
             let bid = data.get_bid();
             let result = self.bid_entry_logic(bid);
             if self.current_auction_is_fulfilled() {

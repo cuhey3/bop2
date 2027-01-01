@@ -3,7 +3,7 @@ use crate::overall::bid::Bid;
 use crate::overall::bop2_command_data::{
     BattleInitCommandData, ConsumeItemCommandData, CpuVecInputCommandData,
     CurrentAuctionItemsCommandData, EffectsCommandData, RequestBattleInputCommandData,
-    SendItemCommandData, StatusInnerCommandData,
+    SendItemCommandData, StatusInnerCommandData, TurnInfoCommandData,
 };
 use crate::overall::item::{Effect, Item};
 use my_feature_core::feature::FeatureId;
@@ -50,6 +50,18 @@ impl BoP2Commands {
 
     pub fn command_string_detour_cpu_vec_input() -> &'static str {
         "detourCpuVecInput"
+    }
+
+    pub fn command_string_notify_turn_number() -> &'static str {
+        "notifyTurnNumber"
+    }
+
+    pub fn command_string_notify_initiative() -> &'static str {
+        "notifyInitiative"
+    }
+
+    pub fn command_string_notify_phase() -> &'static str {
+        "notifyPhase"
     }
 
     pub fn create_command_battle_init(same_seed: bool, player_number: usize) -> FeatureCommand {
@@ -151,6 +163,42 @@ impl BoP2Commands {
         )
     }
 
+    pub fn create_command_notify_turn_number(
+        turn_number: usize,
+        initiative: Vec<usize>,
+        phase_str: String,
+    ) -> FeatureCommand {
+        FeatureCommand::new(
+            None,
+            Self::command_string_notify_turn_number().to_owned(),
+            TurnInfoCommandData::new_boxed(turn_number, initiative, phase_str),
+        )
+    }
+
+    pub fn create_command_notify_initiative(
+        turn_number: usize,
+        initiative: Vec<usize>,
+        phase_str: String,
+    ) -> FeatureCommand {
+        FeatureCommand::new(
+            None,
+            Self::command_string_notify_initiative().to_owned(),
+            TurnInfoCommandData::new_boxed(turn_number, initiative, phase_str),
+        )
+    }
+
+    pub fn create_command_notify_phase(
+        turn_number: usize,
+        initiative: Vec<usize>,
+        phase_str: String,
+    ) -> FeatureCommand {
+        FeatureCommand::new(
+            None,
+            Self::command_string_notify_phase().to_owned(),
+            TurnInfoCommandData::new_boxed(turn_number, initiative, phase_str),
+        )
+    }
+
     pub fn command_is_battle_init(feature_command: &FeatureCommand) -> bool {
         feature_command.get_command_string() == Self::command_string_battle_init()
     }
@@ -189,5 +237,17 @@ impl BoP2Commands {
 
     pub fn command_is_detour_cpu_vec_input(feature_command: &FeatureCommand) -> bool {
         feature_command.get_command_string() == Self::command_string_detour_cpu_vec_input()
+    }
+
+    pub fn command_is_notify_turn_number(feature_command: &FeatureCommand) -> bool {
+        feature_command.get_command_string() == Self::command_string_notify_turn_number()
+    }
+
+    pub fn command_is_notify_initiative(feature_command: &FeatureCommand) -> bool {
+        feature_command.get_command_string() == Self::command_string_notify_initiative()
+    }
+
+    pub fn command_is_notify_phase(feature_command: &FeatureCommand) -> bool {
+        feature_command.get_command_string() == Self::command_string_notify_phase()
     }
 }

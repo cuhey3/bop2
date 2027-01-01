@@ -2,7 +2,7 @@ use crate::battle::status::battle_status_common::BattleStatusCommon;
 use crate::battle::virtuality::item_inner::TargetType;
 use crate::overall::bop2_commands::BoP2Commands;
 use crate::overall::bop2_inquiries::BoP2Inquiries;
-use crate::overall::bop2_inquiry_data::{AttackInquiryData, UseItemInquiryData};
+use crate::overall::bop2_inquiry_data::UseItemInquiryData;
 use my_feature_core::Order;
 use my_feature_core::common_phase::CommonPhase;
 use my_feature_core::feature::feature_command::FeatureCommand;
@@ -71,7 +71,7 @@ impl Feature for UseItemFeature {
 
     fn receive_inquiry(&mut self, inquiry: &mut Inquiry) -> Result<(), FeatureError> {
         if BoP2Inquiries::inquiry_is_use_item_to_feature(inquiry) {
-            let data = inquiry.get_mut_inquiry_data2::<UseItemInquiryData>()?;
+            let data = inquiry.get_mut_inquiry_data::<UseItemInquiryData>()?;
             let input_feature_id = *data.get_input_feature_id();
             // vec![use_flag, item_index, target_index]
             let vec_input = data.get_vec_input().clone();
